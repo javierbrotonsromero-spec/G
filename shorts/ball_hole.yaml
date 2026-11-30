@@ -1,0 +1,18 @@
+# Gold ball drops onto a concrete block with a countersunk hole.
+name: gold_ball_hole
+series: Gold Ball vs 10 Textures
+number: 2
+seed: 2
+stage: {type: hole, hw: 0.95, H: 1.2, hole: 0.14, sink: 0.28}
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 0.75, drop_speed: 1.5, lead: 0.1, step: 1.6}
+camera: {focal_length: 72, location: [0.0, -2.6, 3.1], target: [0.0, 0.0, 1.32]}
+text:
+  question: "Which one plugs the hole?"
+meta:
+  description: "Same gold ball, ten levels of softness, one concrete hole. Which one would you pick?"
+  hashtags: "#satisfying #physics #gold"
+  pinned_comment: "Which softness was the most satisfying, 50% or 100%?"
+render: {render_scale: 0.534, samples: 24}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}

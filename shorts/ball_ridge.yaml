@@ -1,0 +1,19 @@
+# Gold ball drops onto a concrete ridge with a gold edge: it folds over it.
+name: gold_ball_ridge
+series: Gold Ball vs 10 Textures
+number: 3
+seed: 3
+stage: {type: ridge, hw: 0.95, H: 1.0, ridge_h: 0.38, ridge_w: 0.36, r: 0.1}
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 0.75, drop_speed: 1.5, lead: 0.1, step: 1.6}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+camera: {focal_length: 72, location: [0.0, -2.6, 3.1], target: [0.0, 0.0, 1.32]}
+render: {render_scale: 0.534, samples: 24}
+text:
+  question: "Which one folds in half?"
+meta:
+  description: "One gold ball, ten softness levels, one sharp concrete edge. Which one would you pick?"
+  hashtags: "#satisfying #physics #gold"
+  pinned_comment: "At what percentage did it start folding for you?"
+softness_scale: 0.8   # sharp obstacle: cap the effective softness so the skin never tears

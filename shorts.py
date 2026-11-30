@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""GoldTextures shorts generator: "Gold <Object> vs 10 Textures #N".
+
+    python3 shorts.py shorts/ball_hole.yaml              # full video
+    python3 shorts.py shorts/ball_hole.yaml --sim-only   # physics + checks only
+    python3 shorts.py shorts/ball_hole.yaml --still 0:12 # level 0, sim frame 12 -> PNG
+    python3 shorts.py shorts/x.yaml --set object.radius=0.45 --set seed=3
+
+Pipeline: YAML -> plastic soft-metal simulation per % Soft level (cached in
+work/<name>/) -> Blender/Cycles frames -> labels + SFX -> H.264 MP4 ->
+automatic checks (hook, loop, settling, volume, ffprobe, texts) ->
+review PNGs + .txt with title/description/hashtags/pinned comment."""
+import argparse
+import copy
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+import numpy as np
+import yaml
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from bb.plastic import PlasticBody, softness_params  # noqa: E402
+from bb.stages import OBJECTS, STAGES  # noqa: E402
+
+DEFAULTS = {
+    "name": "short",
+    "series": "Gold Ball vs 10 Textures",
+    "number": 1,
+    "seed": 1,
+    "stage": {"type": "hole"},
+    "object": {"type": "ball"},
+    "levels": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+    "timing": {"step": 1.75, "lead": 0.2, "drop_height": 1.15, "drop_speed": 1.2,
+               "substeps": 8, "iters": 3, "cage_cells": 15},
+    "text": {"label": "{pct}% Soft", "question": "", "font": "Inter Black",
+             "label_size": 0.064, "label_y": 0.145, "question_size": 0.036, "question_y": 0.088},
+    "audio": True,
+    "gold": {}, "concrete": {},
+    "lighting": {}, "camera": {}, "render": {},
+    "meta": {},
+}
+
+
+def deep_merge(a, b):
+    out = copy.deepcopy(a)
+    for k, v in (b or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = deep_merge(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def load_cfg(path, sets):
+    with open(path) as fh:
+        cfg = deep_merge(DEFAULTS, yaml.safe_load(fh) or {})
+    for it in sets or []:
+        k, _, v = it.partition("=")
+        d = cfg
+        ks = k.split(".")
+        for p in ks[:-1]:
+            d = d.setdefault(p, {})
+        d[ks[-1]] = yaml.safe_load(v)
+    from bb.goldlib import STUDIO_DEFAULT
+    for k in ("lighting", "camera", "render"):
+        cfg[k] = deep_merge(STUDIO_DEFAULT[k], cfg[k])
+    return cfg
+
+
+def make(cfg):
+    st = cfg["stage"].copy()
+    ob = cfg["object"].copy()
+    stage = STAGES[st.pop("type")](**st)
+    obj = OBJECTS[ob.pop("type")](**ob)
+    return stage, obj
+
+
+# ====================================================================== sim
+def sim_key(cfg, pct):
+    keys = {k: cfg[k] for k in ("stage", "object", "timing", "seed")}
+    keys["softness_scale"] = cfg.get("softness_scale", 1.0)
+    keys["pct"] = pct
+    keys["fps"] = cfg["render"]["fps"]
+    for f in ("bb/plastic.py", "bb/stages.py"):
+        with open(os.path.join(ROOT, f), "rb") as fh:
+            keys[f] = hashlib.sha1(fh.read()).hexdigest()
+    return hashlib.sha1(json.dumps(keys, sort_keys=True).encode()).hexdigest()[:10]
+
+
+def rot(yaw, tilt):
+    cy, sy, ct, s_t = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt)
+    Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
+    Rx = np.array([[1, 0, 0], [0, ct, -s_t], [0, s_t, ct]])
+    return Rz @ Rx
+
+
+def simulate_level(cfg, li, pct, work, log=print):
+    path = os.path.join(work, f"sim_{pct:03d}_{sim_key(cfg, pct)}.npz")
+    if os.path.exists(path):
+        return dict(np.load(path))
+    tm = cfg["timing"]
+    fps = cfg["render"]["fps"]
+    stage, obj = make(cfg)
+    world = stage.world()
+    sv, st, rv, rt, cv = obj.meshes()
+    rng = np.random.default_rng(cfg["seed"] * 1000 + li)
+    jitter = cfg.get("jitter", {"yaw": 6.0, "tilt": 3.0, "xy": 0.03})
+    R = rot(math.radians(rng.uniform(-1, 1) * jitter["yaw"]), math.radians(rng.uniform(-1, 1) * jitter["tilt"]))
+    off = rng.uniform(-1, 1, 2) * jitter["xy"]
+    sv, rv, cv = sv @ R.T, rv @ R.T, cv @ R.T
+    zmin = sv[:, 2].min()
+    pos = (off[0], off[1], stage.top - zmin + tm["drop_height"])
+    # cage spacing: ~cage_cells across the object, and at least 7 cells
+    # across its thinnest part (so a bar can bend smoothly)
+    h = min(obj.size / tm["cage_cells"], obj.thickness / 7.0)
+    inside = (lambda P, R=R: obj.inside(P @ R))
+    s_eff = pct / 100.0 * float(cfg.get("softness_scale", 1.0))
+    body = PlasticBody(sv, st, inside, h, s_eff, render_verts=rv, contact_verts=cv,
+                       position=pos, velocity=(0, 0, -tm["drop_speed"]))
+    sub = tm["substeps"]
+    dt = 1.0 / fps / sub
+    n = int(round((tm["lead"] + tm["step"]) * fps))
+    R_frames, S_frames, imp, vol = [], [], [], []
+    t0 = time.time()
+    for f in range(n):
+        R_frames.append(body.render_surface().astype(np.float32))
+        S_frames.append(body.surface().astype(np.float32))
+        vol.append(body.surface_volume())
+        body.impact = 0.0
+        for k in range(sub):
+            body.step(dt, world, (f * sub + k) * dt, iters=tm["iters"] + int(round(2 * pct / 100)))
+        imp.append(body.impact)
+    out = dict(render=np.stack(R_frames), surf=np.stack(S_frames), impacts=np.array(imp),
+               volume=np.array(vol) / body.V0, tris=rt, stris=st, nodes=np.array(body.n),
+               size=np.array(obj.size))
+    np.savez_compressed(path, **out)
+    log(f"  {pct:3d}% Soft: {body.n} cage nodes, {n} frames in {time.time() - t0:.0f}s")
+    return out
+
+
+def timeline(cfg):
+    """List of (level index, sim frame) per video frame. The first level
+    starts `lead` seconds into its fall; those skipped frames are played at
+    the very end so the video loops seamlessly."""
+    fps = cfg["render"]["fps"]
+    lead = int(round(cfg["timing"]["lead"] * fps))
+    step = int(round(cfg["timing"]["step"] * fps))
+    tl = []
+    for li in range(len(cfg["levels"])):
+        tl += [(li, lead + k) for k in range(step)]
+    tl += [(0, k) for k in range(lead)]
+    return tl
+
+
+# ====================================================================== checks
+def settle_metrics(sim, fps):
+    """Frames from first impact until motion < 1% of size/frame for good,
+    and number of oscillations (sign changes of the vertical centroid
+    velocity after the impact)."""
+    S = sim["surf"]
+    size = float(sim["size"])
+    disp = np.abs(np.diff(S, axis=0)).max(axis=(1, 2)) / size
+    hit = np.nonzero(sim["impacts"] > 0.3)[0]
+    if len(hit) == 0:
+        return None
+    h0 = int(hit[0])
+    still = None
+    for i in range(h0, len(disp)):
+        if disp[i:].max() < 0.01:
+            still = i
+            break
+    cz = S[:, :, 2].mean(1)
+    vz = np.diff(cz)[h0:]
+    vz = vz[np.abs(vz) > 0.002 * size]
+    sg = np.sign(vz)
+    osc = int(((sg[:-1] < 0) & (sg[1:] > 0)).sum()) if len(vz) > 1 else 0   # upward rebounds
+    return {"impact_frame": h0, "frames_to_rest": None if still is None else still - h0,
+            "oscillations": osc, "max_volume_change": float(np.abs(sim["volume"] - 1).max())}
+
+
+def sim_report(cfg, sims):
+    fps = cfg["render"]["fps"]
+    rows = []
+    for pct, s in zip(cfg["levels"], sims):
+        m = settle_metrics(s, fps) or {}
+        m["pct"] = pct
+        m["nodes"] = int(s["nodes"])
+        m["final_height_ratio"] = float(np.ptp(s["surf"][-1][:, 2]) / np.ptp(s["surf"][0][:, 2]))
+        rows.append(m)
+    return rows
+
+
+# ====================================================================== render
+def render(cfg, sims, work, frames_sel=None, still=None, log=print):
+    import bpy
+    from bb import goldlib as G
+    stage, obj = make(cfg)
+    studio = G.Studio(cfg)
+    mats = {"gold": G.gold(cfg["gold"]), "concrete": G.concrete(cfg["concrete"]),
+            "trim": G.trim(cfg["gold"])}
+    stage.build(G, mats)
+    s0 = sims[0]
+    tris = s0["tris"]
+    nv = s0["render"].shape[1]
+    me = bpy.data.meshes.new("GoldPiece")
+    me.from_pydata([(0, 0, 0)] * nv, [], [tuple(map(int, t)) for t in tris])
+    me.shade_smooth()
+    me.materials.append(mats["gold"])
+    ob = bpy.data.objects.new("GoldPiece", me)
+    bpy.context.scene.collection.objects.link(ob)
+    sub = ob.modifiers.new("sub", "SUBSURF")
+    sub.levels = 0
+    sub.render_levels = 1
+    scene = bpy.context.scene
+    tl = timeline(cfg)
+
+    def centroid(li, k):
+        return sims[li]["render"][min(k, len(sims[li]["render"]) - 1)].mean(0)
+
+    # object location keyframes -> Cycles motion blur on the fall
+    for f, (li, k) in enumerate(tl):
+        ob.location = tuple(map(float, centroid(li, k)))
+        ob.keyframe_insert("location", frame=f)
+    # no blur across cuts: hold the location around each cut
+    if ob.animation_data and ob.animation_data.action:
+        for fc in _fcurves(ob.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT" if _is_cut(tl, int(kp.co[0])) else "LINEAR"
+
+    world = stage.world()
+    smoother = SurfaceCleanup(tris, nv)
+
+    def set_mesh(li, k):
+        X = sims[li]["render"][k].astype(np.float64)
+        X = smoother(X, world, int(cfg["render"].get("cleanup", 10) + 34 * (cfg["levels"][li] / 100) ** 1.5))
+        X = X - X.mean(0)
+        me.vertices.foreach_set("co", X.ravel())
+        me.update()
+
+    os.makedirs(os.path.join(work, "frames"), exist_ok=True)
+    if still is not None:
+        li, k = still
+        f = next((i for i, x in enumerate(tl) if x == (li, k)), 0)
+        scene.frame_set(f)
+        set_mesh(li, k)
+        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and not (
+            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1)))
+        out = os.path.join(work, f"still_{li}_{k}.png")
+        scene.render.filepath = out
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        log(f"still -> {out} ({time.time() - t0:.0f}s)")
+        return out
+    sel = range(len(tl)) if frames_sel is None else frames_sel
+    for f in sel:
+        out = os.path.join(work, "frames", f"{f:04d}.png")
+        if os.path.exists(out):
+            continue
+        li, k = tl[f]
+        scene.frame_set(f)
+        set_mesh(li, k)
+        # no motion blur on the frames touching a cut (it would smear the
+        # object between two unrelated positions)
+        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and not (
+            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1)))
+        scene.render.filepath = out
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        log(f"frame {f + 1}/{len(tl)} ({time.time() - t0:.1f}s)")
+    return None
+
+
+class SurfaceCleanup:
+    """Render-time skin cleanup (the "Corrective Smooth" step): Taubin
+    smoothing alternated with projection out of the obstacles, so the
+    contact line stays crisp and lattice-scale ripples disappear while the
+    volume and the overall shape are kept."""
+
+    def __init__(self, tris, n):
+        e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+        e = np.unique(np.sort(e, 1), axis=0)
+        self.e, self.n = e, n
+        self.deg = np.bincount(e.ravel(), minlength=n).astype(float)
+
+    def lap(self, X):
+        a, b = self.e[:, 0], self.e[:, 1]
+        S = np.zeros_like(X)
+        for d in range(3):
+            S[:, d] = np.bincount(a, X[b, d], self.n) + np.bincount(b, X[a, d], self.n)
+        return S / self.deg[:, None] - X
+
+    def __call__(self, X, world, iters):
+        X = X.copy()
+        for i in range(iters):
+            X += 0.5 * self.lap(X)
+            X -= 0.53 * self.lap(X)
+            d = world.sdf(X)
+            m = d < 0.004
+            if m.any():
+                dd, nn = world.sdf_grad(X[m])
+                X[m] += (0.004 - dd)[:, None] * nn
+        return X
+
+
+def _fcurves(action):
+    try:
+        return list(action.fcurves)
+    except AttributeError:  # layered actions (Blender 4.4+)
+        out = []
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    out += list(bag.fcurves)
+        return out
+
+
+def _is_cut(tl, f):
+    return f + 1 < len(tl) and (tl[f + 1][0] != tl[f][0] or tl[f + 1][1] != tl[f][1] + 1)
+
+
+# ====================================================================== post
+def labels_for(cfg, tl):
+    t = cfg["text"]
+    return [(t["label"].format(pct=cfg["levels"][li]), t["question"] if li == 0 else "")
+            for li, k in tl]
+
+
+class Overlay:
+    def __init__(self, cfg, W, H):
+        from PIL import ImageFont
+        from bb.post import find_font
+        t = cfg["text"]
+        self.t, self.W, self.H = t, W, H
+        path = find_font(t["font"])
+        self.f1 = ImageFont.truetype(path, int(t["label_size"] * H))
+        self.f2 = ImageFont.truetype(path, int(t["question_size"] * H))
+        self.cache = {}
+
+    def _text(self, lay, text, font, ycen, fill=(255, 255, 255, 255)):
+        from PIL import Image, ImageDraw, ImageFilter
+        W, H = self.W, self.H
+        px = font.size
+        stroke = max(2, int(0.11 * px))
+        d = ImageDraw.Draw(lay)
+        bb = d.textbbox((0, 0), text, font=font, stroke_width=stroke)
+        x = (W - (bb[2] - bb[0])) / 2 - bb[0]
+        y = ycen * H - (bb[3] - bb[1]) / 2 - bb[1]
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).text((x, y + px * 0.06), text, font=font, fill=(25, 12, 18, 140),
+                                stroke_width=stroke, stroke_fill=(25, 12, 18, 140))
+        lay.alpha_composite(sh.filter(ImageFilter.GaussianBlur(px * 0.06)))
+        d.text((x, y), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=(40, 30, 34, 255))
+        return (x + bb[0], y + bb[1], x + bb[2], y + bb[3])
+
+    def layer(self, label, question):
+        from PIL import Image
+        key = (label, question)
+        if key not in self.cache:
+            lay = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+            boxes = [self._text(lay, label, self.f1, self.t["label_y"])]
+            if question:
+                boxes.append(self._text(lay, question, self.f2, self.t["question_y"], (255, 236, 170, 255)))
+            self.cache[key] = (lay, boxes)
+        return self.cache[key]
+
+
+def synth_audio(cfg, sims, tl, path, sr=44100):
+    import wave
+    fps = cfg["render"]["fps"]
+    n = int(len(tl) / fps * sr) + sr // 4
+    out = np.zeros(n)
+    rng = np.random.default_rng(5)
+    for f, (li, k) in enumerate(tl):
+        amp = float(sims[li]["impacts"][k])
+        if amp < 0.8:
+            continue
+        s = cfg["levels"][li] / 100
+        a = min(1.0, amp / 5.0)
+        t = np.arange(int(0.45 * sr)) / sr
+        hard = sum(np.sin(2 * np.pi * fr * t) * np.exp(-t * dc) * w
+                   for fr, dc, w in ((1650, 16, 0.5), (2900, 24, 0.3), (5100, 38, 0.15)))
+        hard += np.sin(2 * np.pi * 95 * t) * np.exp(-t * 28) * 0.8
+        noise = np.convolve(rng.standard_normal(len(t)), np.ones(90) / 90, "same")
+        squish = noise * np.exp(-t * 11) * 7 + np.sin(2 * np.pi * (120 - 60 * t) * t) * np.exp(-t * 10) * 0.9
+        sig = (1 - s) * hard + s * squish
+        i = int(f / fps * sr)
+        j = min(n, i + len(sig))
+        out[i:j] += sig[:j - i] * a
+    # soft tick on every cut
+    for f in range(1, len(tl)):
+        if tl[f][0] != tl[f - 1][0]:
+            t = np.arange(int(0.05 * sr)) / sr
+            i = int(f / fps * sr)
+            out[i:i + len(t)] += np.sin(2 * np.pi * 1100 * t) * np.exp(-t * 80) * 0.12
+    out = np.tanh(out / (np.abs(out).max() or 1) * 1.4) / np.tanh(1.4) * 0.85
+    pcm = (np.stack([out, out], 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+
+
+def encode(cfg, sims, work, out_path):
+    from PIL import Image
+    W, H = cfg["render"]["resolution"]
+    fps = cfg["render"]["fps"]
+    tl = timeline(cfg)
+    ov = Overlay(cfg, W, H)
+    labs = labels_for(cfg, tl)
+    audio = None
+    if cfg["audio"]:
+        audio = os.path.join(work, "sfx.wav")
+        synth_audio(cfg, sims, tl, audio)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+           "-r", str(fps), "-i", "-"]
+    if audio:
+        cmd += ["-i", audio]
+    cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p",
+            "-profile:v", "high", "-movflags", "+faststart"]
+    if audio:
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
+    cmd.append(out_path)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    boxes_all = []
+    for f in range(len(tl)):
+        im = Image.open(os.path.join(work, "frames", f"{f:04d}.png")).convert("RGB")
+        if im.size != (W, H):
+            im = im.resize((W, H), Image.LANCZOS)
+        lay, boxes = ov.layer(*labs[f])
+        im = im.convert("RGBA")
+        im.alpha_composite(lay)
+        boxes_all.append(boxes)
+        proc.stdin.write(im.convert("RGB").tobytes())
+    proc.stdin.close()
+    if proc.wait():
+        raise RuntimeError("ffmpeg failed")
+    return boxes_all
+
+
+# ====================================================================== checks on the video
+def video_checks(cfg, out_path, boxes, review_dir):
+    from PIL import Image
+    W, H = cfg["render"]["resolution"]
+    fps = cfg["render"]["fps"]
+    pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                         "stream=codec_name,width,height,r_frame_rate,nb_frames:format=duration",
+                         "-of", "json", out_path], capture_output=True, text=True)
+    info = json.loads(pr.stdout)
+    st = info["streams"][0]
+    dur = float(info["format"]["duration"])
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", out_path, "-f", "rawvideo", "-pix_fmt", "rgb24",
+                          "-s", "270x480", "-"], capture_output=True).stdout
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, 480, 270, 3).astype(np.float32)
+    hook = float(np.abs(fr[5] - fr[0]).mean())
+    loop_mae = float(np.abs(fr[-1] - fr[0]).mean())
+    typical = float(np.mean([np.abs(fr[i + 1] - fr[i]).mean() for i in range(len(fr) - 1)]))
+    sim = 1.0 - loop_mae / 255.0
+    # safe zone: text boxes must avoid the bottom 15% and the right 12%
+    safe = all(b[3] < 0.85 * H and b[2] < 0.88 * W and b[0] > 0.04 * W for bx in boxes for b in bx)
+    os.makedirs(review_dir, exist_ok=True)
+    n = len(fr)
+    for tag, f in (("f000_inicio", 0), ("f030_1s", fps), (f"f{n - 1:03d}_final", n - 1)):
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out_path, "-vf", f"select=eq(n\\,{f})",
+                        "-frames:v", "1", os.path.join(review_dir, f"{tag}.png")])
+    return {"codec": st["codec_name"], "width": st["width"], "height": st["height"],
+            "fps": st["r_frame_rate"], "duration_s": round(dur, 2),
+            "ok_format": st["codec_name"] == "h264" and (st["width"], st["height"]) == (W, H)
+            and 15 <= dur <= 22,
+            "hook_diff_f0_f5": round(hook, 2), "hook_ok": hook > 3.0,
+            "loop_mae_first_last": round(loop_mae, 2), "loop_similarity": round(sim, 4),
+            "typical_frame_to_frame_mae": round(typical, 2), "text_in_safe_zone": safe}
+
+
+def object_coverage(cfg, sims):
+    """Fraction of the frame covered by the gold object at video frame 0
+    (projected silhouette, pinhole camera = the Blender camera)."""
+    from PIL import Image, ImageDraw
+    c = cfg["camera"]
+    W, H = 540, 960
+    li, k = timeline(cfg)[0]
+    X = sims[li]["render"][k].astype(np.float64)
+    T = sims[li]["tris"]
+    loc = np.array(c["location"], float)
+    fwd = np.array(c["target"], float) - loc
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, [0, 0, 1])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    d = X - loc
+    z = d @ fwd
+    fpx = c["focal_length"] / 36.0 * W
+    u = W / 2 + fpx * (d @ right) / z
+    v = H / 2 - fpx * (d @ up) / z - c.get("shift_y", 0) * W
+    im = Image.new("L", (W, H), 0)
+    dr = ImageDraw.Draw(im)
+    for t in T[::2]:
+        dr.polygon([(u[i], v[i]) for i in t], fill=255)
+    for t in T[1::2]:
+        dr.polygon([(u[i], v[i]) for i in t], fill=255)
+    return float((np.asarray(im) > 0).mean())
+
+
+def text_checks(meta):
+    import re
+    issues = []
+    for k, v in meta.items():
+        if not isinstance(v, str):
+            continue
+        if "  " in v:
+            issues.append(f"{k}: doble espacio")
+        if v != v.strip():
+            issues.append(f"{k}: espacios al inicio/fin")
+        if re.search(r"texturity", v, re.I):
+            issues.append(f"{k}: menciona Texturity")
+        if re.search(r"#reels", v, re.I):
+            issues.append(f"{k}: #reels")
+    t = meta["title"]
+    if "#" in t:
+        issues.append("title: contiene hashtag")
+    if any(w.isupper() and len(w) > 3 for w in re.findall(r"[A-Za-z]+", t)):
+        issues.append("title: palabra en mayúsculas")
+    if not meta["description"].rstrip().endswith("?"):
+        issues.append("description: no termina en pregunta")
+    if not meta["pinned_comment"].rstrip().endswith("?"):
+        issues.append("pinned_comment: no es pregunta")
+    tags = meta["hashtags"].split()
+    if not 2 <= len(tags) <= 3:
+        issues.append("hashtags: deben ser 2-3")
+    return issues
+
+
+def write_txt(cfg, path):
+    m = cfg["meta"]
+    meta = {"title": f"{cfg['series']} #{cfg['number']}", "description": m["description"],
+            "hashtags": m["hashtags"], "pinned_comment": m["pinned_comment"]}
+    with open(path, "w") as fh:
+        fh.write(f"TITLE:\n{meta['title']}\n\nDESCRIPTION:\n{meta['description']}\n{meta['hashtags']}\n\n"
+                 f"HASHTAGS:\n{meta['hashtags']}\n\nPINNED COMMENT:\n{meta['pinned_comment']}\n")
+    return meta, text_checks(meta)
+
+
+# ====================================================================== main
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("config")
+    ap.add_argument("--set", action="append")
+    ap.add_argument("--sim-only", action="store_true")
+    ap.add_argument("--still", help="level:simframe -> single PNG")
+    ap.add_argument("--frames", help="a:b render range")
+    ap.add_argument("--no-encode", action="store_true")
+    args = ap.parse_args()
+    cfg = load_cfg(args.config, args.set)
+    work = os.path.join(ROOT, "work", cfg["name"])
+    os.makedirs(work, exist_ok=True)
+    print(f"== {cfg['name']}: simulating {len(cfg['levels'])} levels")
+    sims = []
+    for li, pct in enumerate(cfg["levels"]):
+        sims.append(simulate_level(cfg, li, pct, work))
+    rep = {"sim": sim_report(cfg, sims), "frame0_object_coverage": round(object_coverage(cfg, sims), 3),
+           "params": {p: softness_params(p / 100) for p in cfg["levels"]}}
+    if args.sim_only:
+        print(json.dumps(rep["sim"], indent=1))
+        print("coverage", rep["frame0_object_coverage"])
+        return
+    if args.still:
+        li, k = map(int, args.still.split(":"))
+        render(cfg, sims, work, still=(li, k))
+        return
+    sel = None
+    if args.frames:
+        a, _, b = args.frames.partition(":")
+        sel = range(int(a or 0), int(b) if b else len(timeline(cfg)))
+    render(cfg, sims, work, frames_sel=sel)
+    if args.no_encode or args.frames:
+        return
+    out_dir = os.path.join(ROOT, "videos", cfg["name"])
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, f"{cfg['name']}.mp4")
+    boxes = encode(cfg, sims, work, out)
+    rep["video"] = video_checks(cfg, out, boxes, os.path.join(out_dir, "review"))
+    meta, issues = write_txt(cfg, os.path.join(out_dir, f"{cfg['name']}.txt"))
+    rep["text_issues"] = issues
+    with open(os.path.join(out_dir, "checks.json"), "w") as fh:
+        json.dump(rep, fh, indent=1, default=float)
+    print(json.dumps({k: rep[k] for k in ("video", "frame0_object_coverage", "text_issues")}, indent=1))
+    print("->", out)
+
+
+if __name__ == "__main__":
+    main()

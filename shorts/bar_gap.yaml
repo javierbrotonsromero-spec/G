@@ -1,0 +1,19 @@
+# Gold bar drops across the gap between two concrete blocks: it bends.
+name: gold_bar_gap
+series: Gold Bar vs 10 Textures
+number: 1
+seed: 4
+stage: {type: gap, gap: 0.55, block_w: 0.5, depth: 0.45, H: 1.2}
+object: {type: bar, radius: 0.23, length: 1.4}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 0.75, drop_speed: 1.5, lead: 0.1, step: 1.6}
+jitter: {yaw: 3.0, tilt: 2.0, xy: 0.0}
+camera: {focal_length: 70, location: [0.0, -2.7, 2.75], target: [0.0, 0.0, 1.32]}
+render: {render_scale: 0.534, samples: 24}
+text:
+  question: "Which one bends the most?"
+meta:
+  description: "One gold bar, ten softness levels, one gap. Which one would you pick?"
+  hashtags: "#satisfying #physics #gold"
+  pinned_comment: "Which one surprised you more, 70% or 100%?"
+softness_scale: 0.85

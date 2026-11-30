@@ -1,0 +1,4 @@
+Texturas CC0 de Poly Haven (polyhaven.com, licencia CC0):
+- granular_concrete (diff/nor_gl/rough 2k)
+- concrete_floor_02 (diff 1k, solo para manchas de tono)
+- HDRI studio_small_09 (1k)
