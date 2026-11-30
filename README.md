@@ -1,3 +1,5 @@
+> **Nuevo (GoldTextures):** el generador actual de Shorts está en `shorts.py`; ver [GOLDTEXTURES.md](GOLDTEXTURES.md). Lo de abajo describe el sistema anterior ("Bounty Balls").
+
 # Bounty Balls — generador de vídeos 3D "X% Soft"
 
 Sistema automatizado (Blender 5 + Python) que genera vídeos verticales 9:16 de
