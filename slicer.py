@@ -514,10 +514,23 @@ def main():
     ap.add_argument("--set", action="append")
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--still", help="level:frame -> single PNG")
+    ap.add_argument("--txt-only", action="store_true", help="rewrite the .txt and its text checks")
     args = ap.parse_args()
     cfg = load_cfg(args.config, args.set)
     work = os.path.join(ROOT, "work", cfg["name"])
     os.makedirs(os.path.join(work, "frames"), exist_ok=True)
+    if args.txt_only:
+        out_dir = os.path.join(ROOT, "videos", cfg["name"])
+        meta, issues = S.write_txt(cfg, os.path.join(out_dir, cfg["name"] + ".txt"))
+        ck = os.path.join(out_dir, "checks.json")
+        if os.path.exists(ck):
+            with open(ck) as fh:
+                rep = json.load(fh)
+            rep["text_issues"] = issues
+            with open(ck, "w") as fh:
+                json.dump(rep, fh, indent=1)
+        print(open(os.path.join(out_dir, cfg["name"] + ".txt")).read(), "issues:", issues)
+        return
     plans = [plan_level(cfg, p) for p in cfg["levels"]]
     if args.plan:
         R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]

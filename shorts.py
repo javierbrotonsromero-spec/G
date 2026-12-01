@@ -523,7 +523,7 @@ def object_coverage(cfg, sims):
     return float((np.asarray(im) > 0).mean())
 
 
-def text_checks(meta):
+def text_checks(meta, max_tags=3):
     import re
     issues = []
     for k, v in meta.items():
@@ -547,8 +547,12 @@ def text_checks(meta):
     if not meta["pinned_comment"].rstrip().endswith("?"):
         issues.append("pinned_comment: no es pregunta")
     tags = meta["hashtags"].split()
-    if not 2 <= len(tags) <= 3:
-        issues.append("hashtags: deben ser 2-3")
+    if not 2 <= len(tags) <= max_tags:
+        issues.append(f"hashtags: deben ser 2-{max_tags}")
+    if any(not re.fullmatch(r"#[a-z0-9]+", t) for t in tags):
+        issues.append("hashtags: formato (#minusculas, sin espacios)")
+    if len(set(tags)) != len(tags):
+        issues.append("hashtags: repetidos")
     return issues
 
 
@@ -559,7 +563,7 @@ def write_txt(cfg, path):
     with open(path, "w") as fh:
         fh.write(f"TITLE:\n{meta['title']}\n\nDESCRIPTION:\n{meta['description']}\n{meta['hashtags']}\n\n"
                  f"HASHTAGS:\n{meta['hashtags']}\n\nPINNED COMMENT:\n{meta['pinned_comment']}\n")
-    return meta, text_checks(meta)
+    return meta, text_checks(meta, m.get("max_hashtags", 3))
 
 
 # ====================================================================== main
