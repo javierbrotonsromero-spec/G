@@ -204,6 +204,120 @@ def concrete(params=None, name="Concrete"):
     return m
 
 
+CONCRETE_HQ_DEFAULT = {
+    "set": "concrete_floor_worn_001",   # 4K Poly Haven maps in assets/concrete4k
+    "tint": "#8A8682",                  # sRGB colour the albedo is pulled towards
+    "tint_amount": 0.35,
+    "brightness": 1.0,
+    "texture_scale": 0.9,               # map tiles per metre (4K -> ~0.25 mm/px)
+    "roughness": 0.82,
+    "normal_strength": 1.0,
+    "bump_strength": 0.35,              # fine relief from the displacement map
+    "ao_strength": 0.8,
+    "edge_radius": 0.004,               # rendered rounding of every edge (Bevel node)
+    "dust": 0.12,                       # lighter dust on up-facing surfaces
+    "tone_var": 0.18,                   # large-scale tone variation
+}
+
+
+def concrete_hq(params=None, name="ConcreteHQ"):
+    """High-quality concrete: 4K CC0 PBR maps (albedo, AO, roughness, normal,
+    displacement-as-bump), box projection, rounded rendered edges, dust on top
+    faces and large-scale tone variation."""
+    p = dict(CONCRETE_HQ_DEFAULT, **(params or {}))
+    d = os.path.join(ASSETS, "concrete4k")
+    st = p["set"]
+    m = bpy.data.materials.new(name)
+    t = _NT(m)
+    out = t.n("ShaderNodeOutputMaterial", 1000, 0)
+    b = t.n("ShaderNodeBsdfPrincipled", 700, 0)
+    b.inputs["Specular IOR Level"].default_value = 0.35
+    tc = t.n("ShaderNodeTexCoord", -1500, 0)
+    mp = t.n("ShaderNodeMapping", -1300, 0)
+    mp.inputs["Scale"].default_value = (p["texture_scale"],) * 3
+    mp.inputs["Location"].default_value = (0.37, 0.61, 0.13)
+    t.l(tc.outputs["Object"], mp.inputs["Vector"])
+
+    def tex(kind, cs, y):
+        n = t.n("ShaderNodeTexImage", -1050, y)
+        n.image = _img(os.path.join(d, f"{st}_{kind}_4k.jpg"), cs)
+        n.projection = "BOX"
+        n.projection_blend = 0.25
+        n.interpolation = "Cubic"
+        t.l(mp.outputs["Vector"], n.inputs["Vector"])
+        return n
+
+    diff = tex("diff", "sRGB", 500)
+    ao = tex("ao", "Non-Color", 250)
+    rough = tex("rough", "Non-Color", 0)
+    nor = tex("nor_gl", "Non-Color", -250)
+    disp = tex("disp", "Non-Color", -500)
+    # albedo = diffuse pulled towards the tint, x AO, x large tone variation, + dust
+    mix = t.n("ShaderNodeMix", -700, 500)
+    mix.data_type = "RGBA"
+    mix.blend_type = "COLOR"
+    mix.inputs["Factor"].default_value = p["tint_amount"]
+    t.l(diff.outputs["Color"], mix.inputs["A"])
+    mix.inputs["B"].default_value = (*srgb(p["tint"]), 1.0)
+    aom = t.n("ShaderNodeMapRange", -700, 250)
+    aom.inputs["To Min"].default_value = 1.0 - p["ao_strength"]
+    t.l(ao.outputs["Color"], aom.inputs["Value"])
+    nz = t.n("ShaderNodeTexNoise", -1050, 800, Scale=0.6, Detail=3.0, Roughness=0.55)
+    t.l(tc.outputs["Object"], nz.inputs["Vector"])
+    tv = t.n("ShaderNodeMapRange", -700, 800)
+    tv.inputs["From Min"].default_value = 0.3
+    tv.inputs["From Max"].default_value = 0.7
+    tv.inputs["To Min"].default_value = (1 - p["tone_var"]) * p["brightness"]
+    tv.inputs["To Max"].default_value = (1 + p["tone_var"] * 0.5) * p["brightness"]
+    t.l(nz.outputs["Fac"], tv.inputs["Value"])
+    k = t.n("ShaderNodeMath", -450, 400, operation="MULTIPLY")
+    t.l(aom.outputs["Result"], k.inputs[0])
+    t.l(tv.outputs["Result"], k.inputs[1])
+    alb = t.n("ShaderNodeMix", -250, 500)
+    alb.data_type = "RGBA"
+    alb.blend_type = "MULTIPLY"
+    alb.inputs["Factor"].default_value = 1.0
+    t.l(mix.outputs["Result"], alb.inputs["A"])
+    t.l(k.outputs[0], alb.inputs["B"])
+    geo = t.n("ShaderNodeNewGeometry", -700, 1050)
+    sep = t.n("ShaderNodeSeparateXYZ", -450, 1050)
+    t.l(geo.outputs["Normal"], sep.inputs["Vector"])
+    dz = t.n("ShaderNodeMapRange", -250, 1050)
+    dz.inputs["From Min"].default_value = 0.5
+    dz.inputs["From Max"].default_value = 1.0
+    dz.inputs["To Max"].default_value = p["dust"]
+    t.l(sep.outputs["Z"], dz.inputs["Value"])
+    dust = t.n("ShaderNodeMix", 0, 600)
+    dust.data_type = "RGBA"
+    dust.blend_type = "SCREEN"
+    t.l(dz.outputs["Result"], dust.inputs["Factor"])
+    t.l(alb.outputs["Result"], dust.inputs["A"])
+    dust.inputs["B"].default_value = (0.75, 0.72, 0.68, 1.0)
+    t.l(dust.outputs["Result"], b.inputs["Base Color"])
+    # roughness
+    rr = t.n("ShaderNodeMapRange", -700, 0)
+    rr.inputs["To Min"].default_value = p["roughness"] - 0.12
+    rr.inputs["To Max"].default_value = min(1.0, p["roughness"] + 0.08)
+    t.l(rough.outputs["Color"], rr.inputs["Value"])
+    t.l(rr.outputs["Result"], b.inputs["Roughness"])
+    # normal: normal map -> rounded edges (Bevel) -> fine bump from displacement
+    nm = t.n("ShaderNodeNormalMap", -700, -250)
+    nm.inputs["Strength"].default_value = p["normal_strength"]
+    t.l(nor.outputs["Color"], nm.inputs["Color"])
+    bev = t.n("ShaderNodeBevel", -400, -250)
+    bev.samples = 4
+    bev.inputs["Radius"].default_value = p["edge_radius"]
+    t.l(nm.outputs["Normal"], bev.inputs["Normal"])
+    bump = t.n("ShaderNodeBump", 300, -350)
+    bump.inputs["Strength"].default_value = p["bump_strength"]
+    bump.inputs["Distance"].default_value = 0.003
+    t.l(disp.outputs["Color"], bump.inputs["Height"])
+    t.l(bev.outputs["Normal"], bump.inputs["Normal"])
+    t.l(bump.outputs["Normal"], b.inputs["Normal"])
+    t.l(b.outputs["BSDF"], out.inputs["Surface"])
+    return m
+
+
 def trim(params=None, name="Trim"):
     q = dict(GOLD_DEFAULT, **(params or {}))
     q["roughness"] = q["roughness"] + 0.04

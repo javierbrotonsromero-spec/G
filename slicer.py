@@ -250,7 +250,8 @@ def build_level(cfg, li, plan, log=print):
     s = cfg["levels"][li] / 100.0
     gold = G.gold(cfg["gold"])
     gcut = G.gold(dict(cfg["gold"], **cfg.get("gold_cut", {})), "GoldCut")
-    conc = G.concrete(cfg["concrete"])
+    conc = G.concrete_hq(cfg["concrete_hq"]) if cfg.get("concrete_hq") is not None \
+        else G.concrete(cfg["concrete"])
     trim = G.trim(cfg["gold"])
     _build_grid(G, gcfg, conc, trim)
 
@@ -793,6 +794,14 @@ def synth_audio(cfg, plans, infos, tl, path, sr=44100):
             i = int(f / fps * sr)
             out[i:i + len(t)] += np.sin(2 * np.pi * 1100 * t) * np.exp(-t * 80) * 0.1
     out = np.tanh(out / (np.abs(out).max() or 1) * 1.5) / np.tanh(1.5) * 0.85
+    mu = cfg.get("music", {})
+    if mu.get("enabled", False):
+        # original relaxing music (synthesized here, no copyright), kept low under the SFX
+        from bb.music import ambient
+        bg = ambient(n / sr, seed=int(mu.get("seed", cfg["seed"])), bpm=float(mu.get("bpm", 72)))
+        bg = np.pad(bg, (0, max(0, n - len(bg))))[:n]
+        out = out * float(mu.get("sfx_level", 0.75)) + bg * float(mu.get("level", 0.14))
+        out = np.clip(out, -0.98, 0.98)
     pcm = (np.stack([out, out], 1) * 32767).astype(np.int16)
     with wave.open(path, "wb") as w:
         w.setnchannels(2)

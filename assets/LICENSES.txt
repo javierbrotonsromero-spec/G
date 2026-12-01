@@ -2,3 +2,8 @@ Texturas CC0 de Poly Haven (polyhaven.com, licencia CC0):
 - granular_concrete (diff/nor_gl/rough 2k)
 - concrete_floor_02 (diff 1k, solo para manchas de tono)
 - HDRI studio_small_09 (1k)
+
+assets/concrete4k/concrete_floor_worn_001_*_4k.jpg, assets/concrete4k/concrete_wall_008_*_4k.jpg
+  Poly Haven (https://polyhaven.com), CC0 1.0 (public domain).
+assets/hdri/studio_small_09_4k.hdr
+  Poly Haven (https://polyhaven.com), CC0 1.0 (public domain).
