@@ -330,6 +330,13 @@ class PlasticBody:
             u = min(1.0, max(0.0, (t - self.t_hit - p["settle_delay"]) / p["settle_time"]))
             damp = damp + (0.55 - damp) * u * u * (3 - 2 * u)
         self.v = vr + (self.v - vr) * (1 - damp)
+        visc = p.get("visc", 0.0)
+        if visc > 0 and not self.frozen:
+            # paste viscosity (XSPH): each node's velocity is pulled towards the
+            # mean of its 3x3x3 neighbourhood. Damps node-scale wrinkles,
+            # leaves the bulk flow (and gravity) untouched.
+            nb = (self.v[self.cl] * self.cmask[..., None]).sum(1) / self.ccount[:, None]
+            self.v += visc * (nb - self.v)
         if self.t_hit is not None and t - self.t_hit > p["settle_delay"] + p["settle_time"]:
             # set: only rigid motion survives, and rolling/sliding dies out
             # quickly (plasticine / soft metal does not keep rolling)

@@ -85,6 +85,8 @@ def make(cfg):
 # ====================================================================== sim
 def sim_key(cfg, pct):
     keys = {k: cfg[k] for k in ("stage", "object", "timing", "seed")}
+    if cfg.get("physics"):
+        keys["physics"] = cfg["physics"]
     keys["softness_scale"] = cfg.get("softness_scale", 1.0)
     keys["pct"] = pct
     keys["fps"] = cfg["render"]["fps"]
@@ -124,6 +126,18 @@ def simulate_level(cfg, li, pct, work, log=print):
     s_eff = pct / 100.0 * float(cfg.get("softness_scale", 1.0))
     body = PlasticBody(sv, st, inside, h, s_eff, render_verts=rv, contact_verts=cv,
                        position=pos, velocity=(0, 0, -tm["drop_speed"]))
+    # obstacles the object can pass through: very soft levels keep flowing
+    # for `flow_extra` s (x softness^flow_power) before the material sets
+    ph = cfg.get("physics", {})
+    if ph.get("flow_extra"):
+        body.p["settle_delay"] += ph["flow_extra"] * s_eff ** ph.get("flow_power", 2.0)
+    if ph.get("friction_scale"):
+        body.p["friction"] *= ph["friction_scale"]
+    if ph.get("visc"):
+        body.p["visc"] = ph["visc"] * s_eff
+    if ph.get("min_damping"):
+        # thick paste: more internal viscosity, no wrinkling while it flows
+        body.p["damping"] = max(body.p["damping"], ph["min_damping"])
     sub = tm["substeps"]
     dt = 1.0 / fps / sub
     n = int(round((tm["lead"] + tm["step"]) * fps))

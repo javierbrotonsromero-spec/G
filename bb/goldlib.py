@@ -336,7 +336,7 @@ class Studio:
             prof.append((y1 + R, R + 30.0 * i / 7))
         verts, faces = [], []
         for (y, z) in prof:
-            verts += [(-40.0, y, z), (40.0, y, z)]
+            verts += [(-40.0, y, z + li.get("backdrop_z", 0.0)), (40.0, y, z + li.get("backdrop_z", 0.0))]
         for i in range(len(prof) - 1):
             a = 2 * i
             faces.append((a, a + 1, a + 3, a + 2))
@@ -351,8 +351,8 @@ class Studio:
         t.l(geo.outputs["Position"], sep.inputs["Vector"])
         mr = t.n("ShaderNodeMapRange", -200, 0)
         mr.interpolation_type = "SMOOTHSTEP"
-        mr.inputs["From Min"].default_value = 0.0
-        mr.inputs["From Max"].default_value = 6.0
+        mr.inputs["From Min"].default_value = li.get("backdrop_z", 0.0)
+        mr.inputs["From Max"].default_value = li.get("backdrop_z", 0.0) + 6.0
         t.l(sep.outputs["Z"], mr.inputs["Value"])
         c = srgb(li["background"])
         ramp = t.n("ShaderNodeValToRGB", 0, 0)
@@ -395,7 +395,7 @@ class Studio:
 
     def _lights(self):
         li = self.cfg["lighting"]
-        tgt = (0, 0, 1.2)
+        tgt = tuple(li.get("light_target", (0, 0, 1.2)))
         self._area("Key", li["key_loc"], tgt, li["key_size"], li["key"], li["key_color"])
         self._area("Fill", li["fill_loc"], tgt, 3.0, li["fill"], (0.95, 0.95, 1.0))
         self._area("Top", (0.3, 0.6, 6.5), (0, 0, 1.0), 2.5, li["top"], (1.0, 0.97, 0.94))

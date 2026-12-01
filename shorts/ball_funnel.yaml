@@ -1,0 +1,24 @@
+# Gold ball falls into a floating funnel of concrete rings (side camera).
+name: gold_ball_funnel
+series: Gold Ball vs 10 Textures
+number: 2
+seed: 5
+stage: {type: funnel, z0: 1.8, n: 6, R_top: 0.58, R_bot: 0.30, pitch: 0.165, tube: 0.052}
+object: {type: ball, radius: 0.47}
+levels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 0.35, drop_speed: 0.8, lead: 0.1, step: 1.9}
+physics: {flow_extra: 1.6, flow_power: 2.5, visc: 0.6, friction_scale: 0.5}
+concrete: {relief_strength: 0.25, relief_scale: 30, pore_strength: 0.45}
+softness_scale: 1.0
+camera: {focal_length: 50, location: [0.0, -2.82, 3.18], target: [0.0, 0.0, 2.15]}
+lighting: {backdrop_z: -1.2, light_target: [0.0, 0.0, 2.3]}
+text:
+  question: "Which one makes it through?"
+  label_y: 0.085
+  question_y: 0.04
+meta:
+  description: "Same gold ball, eleven levels of softness, one funnel of concrete rings. Which one would you pick?"
+  hashtags: "#satisfying #physics #gold"
+  pinned_comment: "At what percentage did it start squeezing through for you?"
+render: {render_scale: 0.534, samples: 24, cleanup: 30}
+jitter: {yaw: 6.0, tilt: 3.0, xy: 0.0}

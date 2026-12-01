@@ -62,9 +62,11 @@ class World:
 # =========================================================== stages
 class Stage:
     top = 1.2
+    floor = 0.0          # z of the ground plane; None: floating obstacle, no ground
 
     def world(self):
-        return World(self.sdfs() + [lambda P: P[:, 2]])
+        extra = [] if self.floor is None else [lambda P, z=self.floor: P[:, 2] - z]
+        return World(self.sdfs() + extra)
 
 
 class HoleStage(Stage):
@@ -169,7 +171,54 @@ class GapStage(Stage):
             _edge_frame(g, c, h, 0.03, mats["trim"])
 
 
-STAGES = {"hole": HoleStage, "ridge": RidgeStage, "gap": GapStage}
+class FunnelStage(Stage):
+    """Floating funnel of concrete rings held by slanted struts. The object
+    falls in from above; the softer it is, the deeper it squeezes, and the
+    softest ones flow out through the bottom ring."""
+    floor = None
+
+    def __init__(self, z0=1.8, n=6, R_top=0.50, R_bot=0.27, pitch=0.13, tube=0.045,
+                 struts=3, strut_r=0.028, phase=90.0):
+        self.z0, self.n, self.pitch, self.tube = z0, n, pitch, tube
+        self.R = [R_bot + (R_top - R_bot) * i / (n - 1) for i in range(n)]
+        self.zs = [z0 + i * pitch for i in range(n)]
+        self.top = self.zs[-1] + tube
+        self.struts, self.strut_r, self.phase = struts, strut_r, phase
+
+    def _strut_segments(self):
+        out = []
+        off = self.tube + self.strut_r * 0.6
+        for k in range(self.struts):
+            a = math.radians(self.phase) + 2 * math.pi * k / self.struts
+            d = np.array([math.cos(a), math.sin(a), 0.0])
+            p0 = d * (self.R[0] + off) + np.array([0, 0, self.zs[0] - 0.05])
+            p1 = d * (self.R[-1] + off) + np.array([0, 0, self.zs[-1]])
+            out.append((p0, p1))
+        return out
+
+    def sdfs(self):
+        R, zs, tube = np.array(self.R), np.array(self.zs), self.tube
+
+        def rings(P):
+            q = np.hypot(P[:, 0], P[:, 1])[:, None] - R[None]
+            return (np.sqrt(q * q + (P[:, 2:3] - zs[None]) ** 2) - tube).min(1)
+        fns = [rings]
+        for p0, p1 in self._strut_segments():
+            def cap(P, a=p0, b=p1, r=self.strut_r):
+                ba = b - a
+                h = np.clip(((P - a) @ ba) / (ba @ ba), 0, 1)
+                return np.linalg.norm(P - a - h[:, None] * ba, axis=1) - r
+            fns.append(cap)
+        return fns
+
+    def build(self, g, mats):
+        for i, (R, z) in enumerate(zip(self.R, self.zs)):
+            _torus(g, f"Ring{i}", R, self.tube, z, mats["concrete"], seg=128, segm=24)
+        for k, (p0, p1) in enumerate(self._strut_segments()):
+            _capsule(g, f"Strut{k}", p0, p1, self.strut_r, mats["concrete"])
+
+
+STAGES = {"hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
@@ -305,6 +354,34 @@ def _torus(g, name, R, r, z, mat, seg=160, segm=20):
             a0, a1 = i * segm, ((i + 1) % seg) * segm
             f.append((a0 + j, a1 + j, a1 + (j + 1) % segm, a0 + (j + 1) % segm))
     return g.mesh_object(name, v, f, mat)
+
+
+def _capsule(g, name, p0, p1, r, mat, seg=24, rings=6):
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    ax = p1 - p0
+    L = np.linalg.norm(ax)
+    w = ax / L
+    u = np.cross(w, [0, 0, 1.0] if abs(w[2]) < 0.9 else [1.0, 0, 0])
+    u /= np.linalg.norm(u)
+    v = np.cross(w, u)
+    prof = []                                  # (radius, axial) from bottom pole to top pole
+    for i in range(rings + 1):
+        b = -math.pi / 2 + math.pi / 2 * i / rings
+        prof.append((r * math.cos(b), r * math.sin(b)))
+    for i in range(rings + 1):
+        b = math.pi / 2 * i / rings
+        prof.append((r * math.cos(b), L + r * math.sin(b)))
+    V, F = [], []
+    for (rr, aa) in prof:
+        for j in range(seg):
+            t = 2 * math.pi * j / seg
+            P = p0 + w * aa + rr * (math.cos(t) * u + math.sin(t) * v)
+            V.append(tuple(P))
+    for i in range(len(prof) - 1):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            F.append((a, b, b + seg, a + seg))
+    return g.mesh_object(name, V, F, mat)
 
 
 def _cyl_x(g, name, x0, x1, y, z, r, mat, seg=32):
