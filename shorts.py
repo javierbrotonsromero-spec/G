@@ -40,7 +40,7 @@ DEFAULTS = {
     "timing": {"step": 1.75, "lead": 0.2, "drop_height": 1.15, "drop_speed": 1.2,
                "substeps": 8, "iters": 3, "cage_cells": 15},
     "text": {"label": "{pct}% Soft", "question": "", "font": "Inter Black",
-             "label_size": 0.064, "label_y": 0.145, "question_size": 0.036, "question_y": 0.088},
+             "label_size": 0.064, "label_y": 0.145, "question_size": 0.030, "question_y": 0.088},
     "audio": True,
     "gold": {}, "concrete": {},
     "lighting": {}, "camera": {}, "render": {},
@@ -524,7 +524,7 @@ def text_checks(meta):
         if re.search(r"#reels", v, re.I):
             issues.append(f"{k}: #reels")
     t = meta["title"]
-    if "#" in t:
+    if re.search(r"#[A-Za-z]", t):
         issues.append("title: contiene hashtag")
     if any(w.isupper() and len(w) > 3 for w in re.findall(r"[A-Za-z]+", t)):
         issues.append("title: palabra en mayúsculas")

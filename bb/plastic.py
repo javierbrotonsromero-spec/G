@@ -347,7 +347,7 @@ class PlasticBody:
             self._shape_match(x, p["alpha"], p["beta"])
             if p["rigid"] > 0:
                 self._rigid_match(x, p["rigid"])
-            else:
+            if p["rigid"] < 1:
                 self._volume(x)
             self._collide_nodes(x, world, t)
             ncont = self._collide(x, xprev, world, t, p["friction"])
