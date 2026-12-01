@@ -12,7 +12,7 @@ gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 gold_cut: {roughness: 0.07, roughness_var: 0.0}
 concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
 camera: {focal_length: 42, location: [0.0, -2.15, 2.25], target: [0.0, 0.0, 0.92]}
-lighting: {backdrop_z: 0.0, light_target: [0.0, 0.0, 1.0]}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.0]}
 text:
   question: "Which one gets sliced?"
   label_y: 0.085

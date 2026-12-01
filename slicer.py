@@ -19,9 +19,9 @@ Physics
     No bounce: a stopped ball stays stopped.
   * Release: each stick comes loose when its top clears the bottom of the
     grid (outer sticks first) and keeps its velocity; from then on it is a
-    Bullet rigid body (convex hull) that falls, collides with the other
-    sticks and the floor, and comes to rest. Softer -> less bounce, more
-    friction."""
+    Bullet rigid body (convex hull) that keeps falling straight down out of
+    the shot (nothing is thrown sideways; with pieces.floor: true they land
+    and pile up instead)."""
 import argparse
 import json
 import math
@@ -45,7 +45,7 @@ SLICER_DEFAULTS = {
             "k_pass_max": 0.7, "k_pass_min": 0.1, "drag_stop": 3.0,
             "t_cut_hard": 1.2, "t_cut_soft": 0.6},
     "pieces": {"friction": [0.45, 0.8], "restitution": [0.25, 0.02], "damping": [0.05, 0.25],
-               "min_volume": 2e-6},
+               "min_volume": 2e-6, "floor": False},   # floor: False -> sticks keep falling out of shot
 }
 
 G_ACC = 9.81
@@ -243,9 +243,10 @@ def build_level(cfg, li, plan, log=print):
     rbw.point_cache.frame_start, rbw.point_cache.frame_end = 1, nfr
     rbw.collection = bpy.data.collections.new("RB")
     # floor
-    fl = box("FloorRB", (0, 0, 0), (20, 20, 0.5))
-    fl.location = (0, 0, -0.5)             # Bullet's BOX shape is centred on the origin
-    _rb(fl, "PASSIVE", shape="BOX")
+    if cfg["pieces"].get("floor", False):
+        fl = box("FloorRB", (0, 0, 0), (20, 20, 0.5))
+        fl.location = (0, 0, -0.5)         # Bullet's BOX shape is centred on the origin
+        _rb(fl, "PASSIVE", shape="BOX")
     pc = cfg["pieces"]
     ball.location = (off[0], off[1], Z[0])
     for k in range(nfr):
@@ -470,14 +471,14 @@ def physics_checks(cfg, plans, infos):
                      and np.all(np.abs(v[k:]) < 1e-3)), None)
         T = inf["traj"]
         rel = [r for r in inf["release"] if r is not None]
-        end_speed = float(np.abs(T[-1] - T[-4]).max() * fps / 3) if len(T) and len(rel) else 0.0
+        lat = float(np.hypot(*np.moveaxis(np.diff(T[..., :2], axis=0), -1, 0)).max() * fps) if len(rel) else 0.0
         out.append({"pct": pl["pct"], "passes": pl["passes"], "K_over_g": round(pl["K_over_g"], 3),
                     "impact_frame": contact,
                     "frames_contact_to_rest": None if rest is None else rest - contact,
                     "cut_depth_final": round(float(zt - (z[-1] - R)), 3),
                     "pieces": len(inf["release"]), "released": len(rel),
                     "first_release_frame": min(rel) if rel else None,
-                    "pieces_max_speed_end_mps": round(end_speed, 3)})
+                    "pieces_max_sideways_speed_mps": round(lat, 3)})
     return out
 
 
