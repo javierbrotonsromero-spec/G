@@ -1,0 +1,26 @@
+# Gold ball falls into a floating concrete funnel lined with tiny square slits (slicer.py).
+name: gold_ball_funnel_sieve
+series: Gold Ball vs 10 Textures
+number: 23
+seed: 13
+levels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {lead: 0.1, step: 1.95}
+grid: {shape: funnel, pitch: 0.07, blade: 0.011, height: 0.13, half: 0.64, top: 1.05, slope: 0.8, frame: 0.07}
+ball: {radius: 0.45, subdiv: 6, jitter: 0.5}
+cut: {drop_height: 0.3, drop_speed: 0.8, pass_from: 55, t_cut_hard: 1.35, t_cut_soft: 0.8}
+pieces: {ballistic: true}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+gold_cut: {roughness: 0.07, roughness_var: 0.0}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+camera: {focal_length: 42, location: [0.0, -2.15, 2.25], target: [0.0, 0.0, 0.92]}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.0]}
+text:
+  question: "Which one makes it through the funnel?"
+  label_y: 0.085
+  question_y: 0.04
+meta:
+  description: "A solid gold ball drops into a funnel lined with tiny square slits at 11 levels of softness, until it slices straight through into falling gold sticks. Which level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "Which one was more satisfying to watch, 60% or 100%?"
+render: {render_scale: 0.534, samples: 24}

@@ -89,7 +89,94 @@ def _run(K, R, zt, fps, n, drop_h, v0, sub=24, C=0.0):
     return np.array(Z), np.array(V)
 
 
+def _funnel_fns(g):
+    z0, k, Hb = g["top"], g["slope"], g["height"]
+    return (lambda r: z0 + k * r), (lambda r: z0 + k * r - Hb)
+
+
+def _engaged(zc, R, ztop, zbot, rho, dA):
+    s = np.sqrt(np.maximum(R * R - rho * rho, 0.0))
+    zt_, zb_ = ztop(rho), zbot(rho)
+    cut = ((zc - s) < zt_) & (zt_ < (zc + s))          # blade tops inside the ball here
+    inside = np.any(((zc - s) < zt_) & ((zc + s) > zb_))
+    return float(dA[cut].sum()), bool(inside)
+
+
+def _run_funnel(K, R, g, fps, n, drop_h, v0, C, sub=24):
+    """Same model as _run, but the blade tops form a cone: the cut
+    cross-section is where the cone surface lies inside the ball."""
+    ztop, zbot = _funnel_fns(g)
+    rho = np.linspace(0, R, 160)
+    dA = 2 * rho * np.gradient(rho) / (R * R)
+    zc0 = float(np.max(ztop(rho) + np.sqrt(R * R - rho * rho)))   # centre height at first touch
+    dt = 1.0 / fps / sub
+    zc, v = zc0 + drop_h, -v0
+    Z, V, E = [], [], []
+    for f in range(n):
+        Z.append(zc)
+        V.append(v)
+        e_, _ = _engaged(zc, R, ztop, zbot, rho, dA)
+        E.append(e_)
+        for _ in range(sub):
+            e_, inside = _engaged(zc, R, ztop, zbot, rho, dA)
+            a = -G_ACC
+            if inside and v < 0:
+                a += K * e_ + C * max(e_, SLOT_DRAG) * (-v)
+            v += a * dt
+            if inside and v > 0:
+                v = 0.0
+            zc += v * dt
+    return np.array(Z), np.array(V), np.array(E), zc0
+
+
+def plan_funnel(cfg, pct):
+    fps = cfg["render"]["fps"]
+    tm, g, c = cfg["timing"], cfg["grid"], cfg["cut"]
+    n = int(round((tm["lead"] + tm["step"]) * fps)) + 2
+    R = cfg["ball"]["radius"]
+    s = pct / 100.0
+    sp = c["pass_from"] / 100.0
+    _, zbot = _funnel_fns(g)
+    run = lambda K, C, m=n: _run_funnel(K, R, g, fps, m, c["drop_height"], c["drop_speed"], C)
+    if s >= sp:
+        u = (s - sp) / max(1e-6, 1 - sp)
+        K = G_ACC * lerp(c["k_pass_max"], c["k_pass_min"], u)
+        t_cut = lerp(c["t_cut_hard"], c["t_cut_soft"], u)
+
+        def cut_time(Cx):
+            Z, _, _, zc0 = run(K, Cx, n + 60)
+            k0 = int(np.argmax(Z < zc0))
+            k1 = np.argmax(Z + R < zbot(0.0))
+            return (k1 - k0) / fps if k1 > 0 else 99.0
+        lo, hi = 0.0, 200.0
+        for _ in range(30):
+            C = 0.5 * (lo + hi)
+            if cut_time(C) > t_cut:
+                hi = C
+            else:
+                lo = C
+        target = None
+    else:
+        C = c["drag_stop"]
+        u = s / sp
+        target = R * (c["stop_depth_min"] + (c["stop_depth_max"] - c["stop_depth_min"]) * u ** c["stop_power"])
+        lo, hi = math.log(G_ACC * 1.0001), math.log(G_ACC * 5000)
+        for _ in range(40):
+            K = math.exp(0.5 * (lo + hi))
+            Z, _, _, zc0 = run(K, C)
+            if zc0 - Z[-1] > target:
+                lo = math.log(K)
+            else:
+                hi = math.log(K)
+        K = math.exp(hi)
+    Z, V, E, zc0 = run(K, C)
+    return {"pct": pct, "K_over_g": K / G_ACC, "z": Z, "v": V, "eng": E, "contact_z": zc0,
+            "target_depth": target, "passes": target is None}
+
+
 def plan_level(cfg, pct):
+    if cfg["grid"].get("shape") == "funnel":
+        return plan_funnel(cfg, pct)
     """Ball centre height per frame (frame 0 = start of the level's sim)."""
     fps = cfg["render"]["fps"]
     tm = cfg["timing"]
@@ -173,9 +260,27 @@ def build_level(cfg, li, plan, log=print):
         ob.display_type = "WIRE"
         return ob
 
-    zp = zt - 0.003                        # clipping plane, just inside the blade tops
-    above = box("AboveCut", (0, 0, zp + 50), (50, 50, 50))
-    below = box("BelowCut", (0, 0, zp - 50), (50, 50, 50))
+    funnel = gcfg.get("shape") == "funnel"
+    if funnel:
+        # clipping surface = the cone of the blade tops (slightly inside)
+        from bb.meshgen import revolve_profile
+        z0, kk = gcfg["top"], gcfg["slope"]
+        e = 0.003
+        prof_a = [(0, z0 - e), (3.0, z0 + 3.0 * kk - e), (3.0, 60.0), (0, 60.0)]
+        prof_b = [(0, -60.0), (3.0, -60.0), (3.0, z0 + 3.0 * kk - e), (0, z0 - e)]
+        objs = []
+        for nm, pr in (("AboveCut", prof_a), ("BelowCut", prof_b)):
+            v_, f_ = revolve_profile(pr, 256)
+            o_ = _obj(G, nm, v_, f_, None, smooth=False)
+            o_.hide_render = True
+            o_.display_type = "WIRE"
+            objs.append(o_)
+        above, below = objs
+        _, zbot_fn = _funnel_fns(gcfg)
+    else:
+        zp = zt - 0.003                    # clipping plane, just inside the blade tops
+        above = box("AboveCut", (0, 0, zp + 50), (50, 50, 50))
+        below = box("BelowCut", (0, 0, zp - 50), (50, 50, 50))
 
     # ball mesh (object space, centred)
     sv, st = icosphere(bcfg["subdiv"])
@@ -244,7 +349,8 @@ def build_level(cfg, li, plan, log=print):
             me.update()
             ob = bpy.data.objects.new(f"Piece_{ci:03d}", me)
             scene.collection.objects.link(ob)
-            pieces.append({"ob": ob, "cen": cen, "top": float(X[:, 2].max()), "vol": vol})
+            pieces.append({"ob": ob, "cen": cen, "top": float(X[:, 2].max()), "vol": vol,
+                           "rho_min": math.hypot(max(0.0, abs(gx) - w), max(0.0, abs(gy) - w))})
     ball.modifiers.remove(mod)
     bpy.data.objects.remove(col)
     log(f"  level {li}: {len(pieces)} pieces ({time.time() - t0:.1f}s)")
@@ -261,7 +367,9 @@ def build_level(cfg, li, plan, log=print):
     nfr = len(Z)
     scene.frame_start, scene.frame_end = 1, nfr
     if cfg["pieces"].get("ballistic"):
-        return _ballistic(cfg, scene, ball, pieces, below, off, plan, zb, log)
+        # a stick comes loose when its top clears the blade bottoms above it
+        thr = (lambda pc_: zbot_fn(pc_["rho_min"])) if funnel else (lambda pc_: zb)
+        return _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log)
     bpy.ops.rigidbody.world_add()
     rbw = scene.rigidbody_world
     rbw.substeps_per_frame = 20
@@ -338,7 +446,7 @@ def _obj(G, name, v, f, mat=None, smooth=True):
     return ob
 
 
-def _ballistic(cfg, scene, ball, pieces, below, off, plan, zb, log):
+def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
     """No collisions at all: each piece moves with the ball until its top
     clears the grid, then falls freely and straight down with the velocity it
     had (nothing can be pushed sideways)."""
@@ -357,7 +465,8 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, zb, log):
         m.solver = "MANIFOLD"
         m.material_mode = "TRANSFER"
         m.object = below
-        rel = next((k for k in range(nfr) if Z[k] + pc_["top"] < zb - 0.004), None)
+        zb_ = thr(pc_)
+        rel = next((k for k in range(nfr) if Z[k] + pc_["top"] < zb_ - 0.004), None)
         for k in range(nfr):
             if rel is None or k <= rel:
                 z = Z[k]
@@ -467,6 +576,64 @@ def _prism(G, name, poly, z0, z1, mat=None, at=(0.0, 0.0)):
     return _obj(G, name, v, f, mat, smooth=False)
 
 
+def _revolve_loop(loop, n=256):
+    """closed (r, z) loop (not touching the axis) revolved around Z"""
+    m = len(loop)
+    V = [(r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n), z)
+         for j in range(n) for (r, z) in loop]
+    F = [(j * m + i, j * m + (i + 1) % m, ((j + 1) % n) * m + (i + 1) % m, ((j + 1) % n) * m + i)
+         for j in range(n) for i in range(m)]
+    return V, F
+
+
+def _build_funnel(G, g, conc, trim):
+    """Conical sieve: square-slit blades whose tops (gold) and bottoms follow
+    a cone, inside a concrete rim with a gold inlay."""
+    import bpy
+    from bb.meshgen import revolve_profile
+    ztop, zbot = _funnel_fns(g)
+    Rr, t, fw = g["half"], g["trim"], g["frame"]
+    cells, poly, _ = _cells(g)
+    V, F = [], []
+    m = len(poly)
+    for (cx, cy) in cells:
+        o = len(V)
+        V += [(cx + x, cy + y, z) for z in (zbot(0) - 1, ztop(Rr) + 1) for (x, y) in poly]
+        F += [tuple(o + k for k in range(m))[::-1], tuple(o + m + k for k in range(m))]
+        F += [(o + k, o + (k + 1) % m, o + m + (k + 1) % m, o + m + k) for k in range(m)]
+    hole = _obj(G, "Holes", V, F, None, smooth=False)
+    for name, prof, mat in (
+            ("Grid", [(0, zbot(0)), (Rr, zbot(Rr)), (Rr, ztop(Rr) - t), (0, ztop(0) - t)], conc),
+            ("GridTrim", [(0, ztop(0) - t), (Rr, ztop(Rr) - t), (Rr, ztop(Rr)), (0, ztop(0))], trim)):
+        v_, f_ = revolve_profile(prof, 256)
+        ob = _obj(G, name, v_, f_, mat, smooth=False)
+        md = ob.modifiers.new("holes", "BOOLEAN")
+        md.operation = "DIFFERENCE"
+        md.solver = "MANIFOLD"
+        md.object = hole
+        G.bake(ob)
+        bv = ob.modifiers.new("bevel", "BEVEL")
+        bv.width = 0.0015
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+    bpy.data.objects.remove(hole)
+    # rim: concrete ring around the cone, flaring like a funnel lip
+    lip = [(Rr - 0.0005, zbot(Rr) - 0.03), (Rr + fw * 0.6, zbot(Rr) - 0.03),
+           (Rr + fw, ztop(Rr) + 0.012), (Rr - 0.0005, ztop(Rr) + 0.012)]
+    v_, f_ = _revolve_loop(lip)
+    rim = _obj(G, "Frame", v_, f_, conc, smooth=False)
+    bv = rim.modifiers.new("bevel", "BEVEL")
+    bv.width = 0.006
+    bv.segments = 3
+    bv.limit_method = "ANGLE"
+    a, c = _circle(Rr + fw * 0.35), _circle(Rr + fw * 0.65)
+    n = len(a)
+    zz = ztop(Rr) + 0.0125
+    v = [(x, y, zz) for x, y in c] + [(x, y, zz) for x, y in a]
+    f = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    _obj(G, "FrameInlay", v, f, trim, smooth=False)
+
+
 def _build_web(G, g, conc, trim):
     """Round plate cut by the web cells, gold layer on the blade tops, round
     concrete frame with a gold inlay ring."""
@@ -526,6 +693,8 @@ def _build_grid(G, g, conc, trim):
     # all cell holes as one mesh
     if g.get("shape") == "web":
         return _build_web(G, g, conc, trim)
+    if g.get("shape") == "funnel":
+        return _build_funnel(G, g, conc, trim)
     cells, poly, _ = _cells(g)
     V, F = [], []
     m = len(poly)
@@ -589,12 +758,17 @@ def synth_audio(cfg, plans, infos, tl, path, sr=44100):
         k1 = min(k + 1, len(z) - 1)
         h = z[k] - zt
         cutting = abs(h) < R and v[k] < -0.02
+        if "eng" in pl:
+            cutting = pl["eng"][k] > 0 and v[k] < -0.02
+            h = R * math.sqrt(max(0.0, 1 - pl["eng"][k]))
         i0, i1 = int(f / fps * sr), int((f + 1) / fps * sr)
         if cutting:
             r2 = max(0.0, R * R - h * h) / (R * R)
             env[i0:i1] += min(1.0, abs(v[k]) / 2.0) * (0.3 + 0.7 * r2) * 0.35
         # first touch of the blades: metallic tick
-        if k > 0 and (z[k - 1] - R) >= zt > (z[k] - R):
+        touch = (z[k - 1] - R) >= zt > (z[k] - R) if "eng" not in pl else \
+            (k > 0 and pl["eng"][k - 1] == 0 and pl["eng"][k] > 0)
+        if k > 0 and touch:
             _clink(out, i0, sr, rng, 0.9, 2400 + 900 * (1 - s), 1.0 - 0.4 * s)
         # sticks landing on the floor / on each other
         T = inf["traj"]
@@ -639,7 +813,8 @@ def physics_checks(cfg, plans, infos):
     out = []
     for pl, inf in zip(plans, infos):
         z, v = pl["z"], pl["v"]
-        contact = next((k for k in range(len(z)) if z[k] - R < zt), None)
+        contact = next((k for k in range(len(z)) if (z[k] < pl["contact_z"] if "contact_z" in pl
+                                                      else z[k] - R < zt)), None)
         rest = next((k for k in range(len(z)) if contact is not None and k > contact
                      and np.all(np.abs(v[k:]) < 1e-3)), None)
         T = inf["traj"]
@@ -648,7 +823,8 @@ def physics_checks(cfg, plans, infos):
         out.append({"pct": pl["pct"], "passes": pl["passes"], "K_over_g": round(pl["K_over_g"], 3),
                     "impact_frame": contact,
                     "frames_contact_to_rest": None if rest is None else rest - contact,
-                    "cut_depth_final": round(float(zt - (z[-1] - R)), 3),
+                    "cut_depth_final": round(float((pl["contact_z"] - z[-1]) if "contact_z" in pl
+                                                   else zt - (z[-1] - R)), 3),
                     "pieces": len(inf["release"]), "released": len(rel),
                     "first_release_frame": min(rel) if rel else None,
                     "pieces_max_sideways_speed_mps": round(lat, 3)})
@@ -708,8 +884,9 @@ def main():
     if args.plan:
         R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]
         for pl in plans:
+            d = pl["contact_z"] - pl["z"][-1] if "contact_z" in pl else zt - (pl["z"][-1] - R)
             print(pl["pct"], "pass" if pl["passes"] else "stop", f"K/g={pl['K_over_g']:.2f}",
-                  f"depth={zt - (pl['z'][-1] - R):.3f}", f"z_end={pl['z'][-1]:.2f}")
+                  f"depth={d:.3f}", f"z_end={pl['z'][-1]:.2f}")
         return
     import bpy
     tl = S.timeline(cfg)
