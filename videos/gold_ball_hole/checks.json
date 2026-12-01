@@ -4,28 +4,28 @@
    "impact_frame": 8,
    "frames_to_rest": 2,
    "oscillations": 1,
-   "max_volume_change": 0.026053516389279774,
+   "max_volume_change": 0.01307715889837413,
    "pct": 10,
    "nodes": 3686,
-   "final_height_ratio": 0.9985111951828003
+   "final_height_ratio": 0.9999229907989502
   },
   {
    "impact_frame": 8,
-   "frames_to_rest": 4,
+   "frames_to_rest": 3,
    "oscillations": 1,
-   "max_volume_change": 0.040256407903145885,
+   "max_volume_change": 0.007524787775369135,
    "pct": 20,
    "nodes": 3667,
-   "final_height_ratio": 0.9865462183952332
+   "final_height_ratio": 0.995133638381958
   },
   {
    "impact_frame": 8,
    "frames_to_rest": 5,
    "oscillations": 1,
-   "max_volume_change": 0.17285389934217543,
+   "max_volume_change": 0.002620091040543282,
    "pct": 30,
    "nodes": 3683,
-   "final_height_ratio": 0.8025798201560974
+   "final_height_ratio": 0.8563665747642517
   },
   {
    "impact_frame": 8,
@@ -241,14 +241,12 @@
   "fps": "30/1",
   "duration_s": 16.1,
   "ok_format": true,
-  "hook_diff_f0_f5": 24.61,
+  "hook_diff_f0_f5": 24.85,
   "hook_ok": true,
-  "loop_mae_first_last": 12.04,
-  "loop_similarity": 0.9528,
+  "loop_mae_first_last": 12.17,
+  "loop_similarity": 0.9523,
   "typical_frame_to_frame_mae": 3.81,
-  "text_in_safe_zone": false
+  "text_in_safe_zone": true
  },
- "text_issues": [
-  "title: contiene hashtag"
- ]
+ "text_issues": []
 }
