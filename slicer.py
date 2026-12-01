@@ -184,9 +184,15 @@ def build_level(cfg, li, plan, log=print):
     off = level_offset(cfg, li)
     # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
     p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
-    n = int(round(2 * half / p))
+    cells, poly, rc = _cells(gcfg)
+    square = gcfg.get("shape", "square") != "hex"
     w = (p - b) / 2
-    col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
+    if square:
+        col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
+    else:
+        col = _prism(G, "Column", poly, -2 * R, 2 * R, gcut)
+        col.hide_render = True
+        col.display_type = "WIRE"
     mod = ball.modifiers.new("cut", "BOOLEAN")
     mod.operation = "INTERSECT"
     mod.solver = "MANIFOLD"
@@ -194,11 +200,14 @@ def build_level(cfg, li, plan, log=print):
     mod.object = col
     pieces = []
     t0 = time.time()
-    for i in range(n):
-        for j in range(n):
-            cx, cy = -half + p * (i + 0.5) - off[0], -half + p * (j + 0.5) - off[1]
-            dx, dy = max(0.0, abs(cx) - w), max(0.0, abs(cy) - w)
-            if dx * dx + dy * dy > (R - 0.003) ** 2:
+    for ci, (gx, gy) in enumerate(cells):
+        if True:
+            cx, cy = gx - off[0], gy - off[1]
+            if square:
+                dx, dy = max(0.0, abs(cx) - w), max(0.0, abs(cy) - w)
+                if dx * dx + dy * dy > (R - 0.003) ** 2:
+                    continue
+            elif math.hypot(cx, cy) > R + rc:
                 continue
             col.location = (cx, cy, 0)
             dg = bpy.context.evaluated_depsgraph_get()
@@ -218,7 +227,7 @@ def build_level(cfg, li, plan, log=print):
             for poly in me.polygons:
                 poly.use_smooth = poly.material_index == 0
             me.update()
-            ob = bpy.data.objects.new(f"Piece_{i}_{j}", me)
+            ob = bpy.data.objects.new(f"Piece_{ci:03d}", me)
             scene.collection.objects.link(ob)
             pieces.append({"ob": ob, "cen": cen, "top": float(X[:, 2].max()), "vol": vol})
     ball.modifiers.remove(mod)
@@ -339,6 +348,39 @@ def _mesh_volume(me, X):
     return float(abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0)
 
 
+def _cells(g):
+    """Cell layout of the grid: (centres [(x, y)], interior polygon [(x, y)]
+    around a centre, circumradius). square: n×n cells; hex: honeycomb with
+    flat-to-flat distance `pitch` (cells fully inside the plate only)."""
+    p, b, half = g["pitch"], g["blade"], g["half"]
+    if g.get("shape", "square") == "hex":
+        a = (p - b) / 2                     # inradius of the open cell
+        rc = a / math.cos(math.pi / 6)      # circumradius
+        poly = [(rc * math.cos(math.pi / 6 + k * math.pi / 3), rc * math.sin(math.pi / 6 + k * math.pi / 3))
+                for k in range(6)]          # pointy-top hexagon
+        dx, dy = p, p * math.sqrt(3) / 2
+        cen = []
+        m = int(half / dy) + 2
+        for j in range(-m, m + 1):
+            for i in range(-m - 1, m + 2):
+                x, y = i * dx + (dx / 2 if j % 2 else 0.0), j * dy
+                if abs(x) - a < half and abs(y) - rc < half:   # partial cells run into the frame
+                    cen.append((x, y))
+        return cen, poly, rc
+    n = int(round(2 * half / p))
+    w = (p - b) / 2
+    cen = [(-half + p * (i + 0.5), -half + p * (j + 0.5)) for i in range(n) for j in range(n)]
+    return cen, [(-w, -w), (w, -w), (w, w), (-w, w)], w * math.sqrt(2)
+
+
+def _prism(G, name, poly, z0, z1, mat=None, at=(0.0, 0.0)):
+    m = len(poly)
+    v = [(at[0] + x, at[1] + y, z) for z in (z0, z1) for (x, y) in poly]
+    f = [tuple(range(m))[::-1], tuple(range(m, 2 * m))]
+    f += [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)]
+    return _obj(G, name, v, f, mat, smooth=False)
+
+
 def _build_grid(G, g, conc, trim):
     """Square-cell grid: one concrete plate with n×n square holes, a thin gold
     layer on the blade tops, and a concrete frame with a gold inlay."""
@@ -353,14 +395,14 @@ def _build_grid(G, g, conc, trim):
         return _obj(G, name, v, f, mat, smooth=False)
 
     # all cell holes as one mesh
+    cells, poly, _ = _cells(g)
     V, F = [], []
-    for i in range(n):
-        for j in range(n):
-            cx, cy = -half + p * (i + 0.5), -half + p * (j + 0.5)
-            o = len(V)
-            V += [(cx + sx * w, cy + sy * w, z) for z in (zt - Hb - 1, zt + 1) for sx in (-1, 1) for sy in (-1, 1)]
-            F += [tuple(o + q for q in f) for f in
-                  [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]]
+    m = len(poly)
+    for (cx, cy) in cells:
+        o = len(V)
+        V += [(cx + x, cy + y, z) for z in (zt - Hb - 1, zt + 1) for (x, y) in poly]
+        F += [tuple(o + k for k in range(m))[::-1], tuple(o + m + k for k in range(m))]
+        F += [(o + k, o + (k + 1) % m, o + m + (k + 1) % m, o + m + k) for k in range(m)]
     holes = _obj(G, "Holes", V, F, None, smooth=False)
     t = g["trim"]
     for name, z0, z1, mat in (("Grid", zt - Hb, zt - t, conc), ("GridTrim", zt - t, zt, trim)):

@@ -1,0 +1,25 @@
+# Gold ball falls onto a floating honeycomb of hexagonal blades (slicer.py).
+name: gold_ball_honeycomb
+series: Gold Ball vs 10 Textures
+number: 22
+seed: 9
+levels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {lead: 0.1, step: 1.95}
+grid: {shape: hex, pitch: 0.105, blade: 0.012, height: 0.14, half: 0.72, top: 1.35, frame: 0.07}
+ball: {radius: 0.45, subdiv: 6, jitter: 0.5}
+cut: {drop_height: 0.3, drop_speed: 0.8, pass_from: 55}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+gold_cut: {roughness: 0.07, roughness_var: 0.0}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+camera: {focal_length: 42, location: [0.0, -2.15, 2.25], target: [0.0, 0.0, 0.92]}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.0]}
+text:
+  question: "Which one turns into honeycomb?"
+  label_y: 0.085
+  question_y: 0.04
+meta:
+  description: "A solid gold ball drops onto a honeycomb of razor thin hexagonal blades at 11 levels of softness, until it slices into falling golden hexagons. Which level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "Did the honeycomb or the square grid look more satisfying to you?"
+render: {render_scale: 0.534, samples: 24}
