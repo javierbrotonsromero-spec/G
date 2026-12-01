@@ -27,6 +27,7 @@ GOLD_DEFAULT = {
     "roughness_var": 0.05,     # large-scale variation (+-)
     "var_scale": 1.2,
     "coat": 0.0,
+    "edge": None,              # sRGB edge (F82) tint of the metal, e.g. warmer at grazing angles
 }
 CONCRETE_DEFAULT = {
     "color": "#6A6866",        # sRGB mean albedo
@@ -80,6 +81,8 @@ def gold(params=None, name="Gold"):
     b = t.n("ShaderNodeBsdfPrincipled", 300, 0)
     b.inputs["Base Color"].default_value = (*srgb(p["color"]), 1.0)
     b.inputs["Metallic"].default_value = 1.0
+    if p.get("edge"):
+        b.inputs["Specular Tint"].default_value = (*srgb(p["edge"]), 1.0)
     if p["coat"] > 0:
         b.inputs["Coat Weight"].default_value = p["coat"]
         b.inputs["Coat Roughness"].default_value = 0.05

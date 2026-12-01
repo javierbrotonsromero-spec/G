@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""GoldTextures slicer shorts: a gold ball falls onto a floating grid of thin
+square cells and is cut into square sticks ("Gold Ball vs 10 Textures").
+
+    python3 slicer.py shorts/ball_slicer.yaml               # full video + checks + .txt
+    python3 slicer.py shorts/ball_slicer.yaml --plan        # physics plan per level (seconds)
+    python3 slicer.py shorts/ball_slicer.yaml --still 6:40  # one frame (level 6, frame 40)
+
+Physics
+  * Cut: exact. The ball is split once into one piece per grid cell
+    (ball ∩ cell column, Manifold boolean). While the ball is cutting, the part
+    above the blade tops is drawn as one intact cap and the pieces below it
+    are clipped at the blade tops, so the blades really go into the gold:
+    no ghosting, no gaps above the grid.
+  * Cutting resistance: force = K(% Soft) · (cut cross-section / max
+    cross-section). The cross-section grows to the equator and then shrinks,
+    so a hard ball stops near the top, a medium one stops deeper, and a
+    soft one slows down and then speeds up once it is past the middle.
+    No bounce: a stopped ball stays stopped.
+  * Release: each stick comes loose when its top clears the bottom of the
+    grid (outer sticks first) and keeps its velocity; from then on it is a
+    Bullet rigid body (convex hull) that falls, collides with the other
+    sticks and the floor, and comes to rest. Softer -> less bounce, more
+    friction."""
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+import shorts as S  # noqa: E402
+
+SLICER_DEFAULTS = {
+    "grid": {"pitch": 0.09, "blade": 0.012, "height": 0.14, "half": 0.72, "top": 1.35,
+             "frame": 0.07, "trim": 0.004},
+    "ball": {"radius": 0.45, "subdiv": 6, "jitter": 0.5},       # jitter: fraction of a cell
+    "cut": {"drop_height": 0.25, "drop_speed": 1.6, "pass_from": 55,
+            "stop_depth_min": 0.04, "stop_depth_max": 1.15, "stop_power": 1.5,
+            "k_pass_max": 0.7, "k_pass_min": 0.1, "drag_stop": 3.0,
+            "t_cut_hard": 1.2, "t_cut_soft": 0.6},
+    "pieces": {"friction": [0.45, 0.8], "restitution": [0.25, 0.02], "damping": [0.05, 0.25],
+               "min_volume": 2e-6},
+}
+
+G_ACC = 9.81
+SLOT_DRAG = 1.0
+
+
+def load_cfg(path, sets):
+    cfg = S.load_cfg(path, sets)
+    out = S.deep_merge(SLICER_DEFAULTS, {k: cfg.get(k, {}) for k in SLICER_DEFAULTS})
+    cfg.update(out)
+    return cfg
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+# ====================================================================== kinematics
+def _run(K, R, zt, fps, n, drop_h, v0, sub=24, C=0.0):
+    dt = 1.0 / fps / sub
+    zc, v = zt + R + drop_h, -v0
+    Z, V, P = [], [], []
+    for f in range(n):
+        Z.append(zc)
+        V.append(v)
+        for _ in range(sub):
+            h = zc - zt
+            cutting = (zc - R) < zt < (zc + R)
+            a = -G_ACC
+            if cutting:
+                r2 = max(0.0, R * R - h * h) / (R * R)
+                if v < 0:
+                    # blade resistance + cutting drag (the drag never drops below
+                    # `slot_drag`: material sliding in the slots keeps braking)
+                    a += K * r2 + C * max(r2, SLOT_DRAG) * (-v)
+            v += a * dt
+            if cutting and v > 0:
+                v = 0.0                    # no bounce, a stopped ball stays put
+            zc += v * dt
+        P.append(zt - (zc - R))
+    return np.array(Z), np.array(V)
+
+
+def plan_level(cfg, pct):
+    """Ball centre height per frame (frame 0 = start of the level's sim)."""
+    fps = cfg["render"]["fps"]
+    tm = cfg["timing"]
+    n = int(round((tm["lead"] + tm["step"]) * fps)) + 2
+    R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]
+    c = cfg["cut"]
+    s = pct / 100.0
+    sp = c["pass_from"] / 100.0
+    C = c["drag_stop"]                                 # 1/s, cutting drag
+    if s >= sp:
+        u = (s - sp) / max(1e-6, 1 - sp)
+        K = G_ACC * lerp(c["k_pass_max"], c["k_pass_min"], u)
+        # drag chosen (bisection) so the whole cut, from the first touch until
+        # the top of the ball clears the grid, lasts t_cut seconds
+        t_cut = lerp(c["t_cut_hard"], c["t_cut_soft"], u)
+        zb = zt - cfg["grid"]["height"]
+
+        def cut_time(Cx):
+            Z, _ = _run(K, R, zt, fps, n + 60, c["drop_height"], c["drop_speed"], C=Cx)
+            k0 = int(np.argmax(Z - R < zt))
+            k1 = np.argmax(Z + R < zb)
+            return (k1 - k0) / fps if k1 > 0 else 99.0
+        lo, hi = 0.0, 200.0
+        for _ in range(40):
+            C = 0.5 * (lo + hi)
+            if cut_time(C) > t_cut:
+                hi = C
+            else:
+                lo = C
+        target = None
+    else:
+        u = s / sp
+        target = R * (c["stop_depth_min"] + (c["stop_depth_max"] - c["stop_depth_min"]) * u ** c["stop_power"])
+        lo, hi = math.log(G_ACC * 1.0001), math.log(G_ACC * 5000)
+        for _ in range(60):                # bisection on log K -> stop depth
+            K = math.exp(0.5 * (lo + hi))
+            Z, _ = _run(K, R, zt, fps, n, c["drop_height"], c["drop_speed"], C=C)
+            depth = zt - (Z[-1] - R)
+            if depth > target:
+                lo = math.log(K)
+            else:
+                hi = math.log(K)
+        K = math.exp(hi)
+    Z, V = _run(K, R, zt, fps, n, c["drop_height"], c["drop_speed"], C=C)
+    return {"pct": pct, "K_over_g": K / G_ACC, "z": Z, "v": V, "target_depth": target,
+            "passes": target is None}
+
+
+def level_offset(cfg, li):
+    rng = np.random.default_rng(cfg["seed"] * 977 + li)
+    j = cfg["ball"]["jitter"] * cfg["grid"]["pitch"] / 2
+    return rng.uniform(-j, j, 2)
+
+
+# ====================================================================== scene
+def build_level(cfg, li, plan, log=print):
+    """Fresh Blender scene for one level: studio, grid, ball cap, pieces with
+    keyframed motion and a baked rigid-body cache. Returns (scene, info)."""
+    import bpy
+    from bb import goldlib as G
+    from bb.meshgen import icosphere
+    studio = G.Studio(cfg)
+    scene = studio.scene
+    gcfg, bcfg = cfg["grid"], cfg["ball"]
+    R, zt, Hb = bcfg["radius"], gcfg["top"], gcfg["height"]
+    zb = zt - Hb
+    s = cfg["levels"][li] / 100.0
+    gold = G.gold(cfg["gold"])
+    gcut = G.gold(dict(cfg["gold"], **cfg.get("gold_cut", {})), "GoldCut")
+    conc = G.concrete(cfg["concrete"])
+    trim = G.trim(cfg["gold"])
+    _build_grid(G, gcfg, conc, trim)
+
+    # helper boxes (not rendered)
+    def box(name, c, h, mat=None):
+        v = [(c[0] + sx * h[0], c[1] + sy * h[1], c[2] + sz * h[2])
+             for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        ob = _obj(G, name, v, f, mat, smooth=False)
+        ob.hide_render = True
+        ob.display_type = "WIRE"
+        return ob
+
+    zp = zt - 0.003                        # clipping plane, just inside the blade tops
+    above = box("AboveCut", (0, 0, zp + 50), (50, 50, 50))
+    below = box("BelowCut", (0, 0, zp - 50), (50, 50, 50))
+
+    # ball mesh (object space, centred)
+    sv, st = icosphere(bcfg["subdiv"])
+    sv = np.asarray(sv) * R
+    ball = _obj(G, "Ball", sv, st, gold)
+    off = level_offset(cfg, li)
+    # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
+    p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
+    n = int(round(2 * half / p))
+    w = (p - b) / 2
+    col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
+    mod = ball.modifiers.new("cut", "BOOLEAN")
+    mod.operation = "INTERSECT"
+    mod.solver = "MANIFOLD"
+    mod.material_mode = "TRANSFER"
+    mod.object = col
+    pieces = []
+    t0 = time.time()
+    for i in range(n):
+        for j in range(n):
+            cx, cy = -half + p * (i + 0.5) - off[0], -half + p * (j + 0.5) - off[1]
+            dx, dy = max(0.0, abs(cx) - w), max(0.0, abs(cy) - w)
+            if dx * dx + dy * dy > (R - 0.003) ** 2:
+                continue
+            col.location = (cx, cy, 0)
+            dg = bpy.context.evaluated_depsgraph_get()
+            me = bpy.data.meshes.new_from_object(ball.evaluated_get(dg))
+            if len(me.vertices) < 4:
+                bpy.data.meshes.remove(me)
+                continue
+            X = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", X)
+            X = X.reshape(-1, 3)
+            vol = _mesh_volume(me, X)
+            if vol < cfg["pieces"]["min_volume"]:
+                bpy.data.meshes.remove(me)
+                continue
+            cen = X.mean(0)
+            me.vertices.foreach_set("co", (X - cen).ravel())
+            for poly in me.polygons:
+                poly.use_smooth = poly.material_index == 0
+            me.update()
+            ob = bpy.data.objects.new(f"Piece_{i}_{j}", me)
+            scene.collection.objects.link(ob)
+            pieces.append({"ob": ob, "cen": cen, "top": float(X[:, 2].max()), "vol": vol})
+    ball.modifiers.remove(mod)
+    bpy.data.objects.remove(col)
+    log(f"  level {li}: {len(pieces)} pieces ({time.time() - t0:.1f}s)")
+    # the intact cap above the cut plane
+    capm = ball.modifiers.new("cap", "BOOLEAN")
+    capm.operation = "INTERSECT"
+    capm.solver = "MANIFOLD"
+    capm.material_mode = "TRANSFER"
+    capm.object = above
+    above.data.materials.append(gcut)
+
+    fps = cfg["render"]["fps"]
+    Z = plan["z"]
+    nfr = len(Z)
+    scene.frame_start, scene.frame_end = 1, nfr
+    bpy.ops.rigidbody.world_add()
+    rbw = scene.rigidbody_world
+    rbw.substeps_per_frame = 20
+    rbw.solver_iterations = 30
+    rbw.point_cache.frame_start, rbw.point_cache.frame_end = 1, nfr
+    rbw.collection = bpy.data.collections.new("RB")
+    # floor
+    fl = box("FloorRB", (0, 0, 0), (20, 20, 0.5))
+    fl.location = (0, 0, -0.5)             # Bullet's BOX shape is centred on the origin
+    _rb(fl, "PASSIVE", shape="BOX")
+    pc = cfg["pieces"]
+    ball.location = (off[0], off[1], Z[0])
+    for k in range(nfr):
+        ball.location = (off[0], off[1], Z[k])
+        ball.keyframe_insert("location", frame=k + 1)
+    released = []
+    for pc_ in pieces:
+        ob = pc_["ob"]
+        _rb(ob, "ACTIVE", shape="CONVEX_HULL", mass=19300.0 * pc_["vol"],
+            friction=lerp(*pc["friction"], s), restitution=lerp(*pc["restitution"], s),
+            damping=lerp(*pc["damping"], s))
+        # mesh is clipped at the blade tops while it is still part of the ball
+        m = ob.modifiers.new("clip", "BOOLEAN")
+        m.operation = "INTERSECT"
+        m.solver = "MANIFOLD"
+        m.material_mode = "TRANSFER"
+        m.object = below
+        rel = None
+        for k in range(nfr):
+            if Z[k] + pc_["top"] < zb - 0.004:
+                rel = k
+                break
+        # keyframes for the whole level (ignored by Bullet once released), linear
+        # so the kinematic velocity at the hand-over is exactly the ball's
+        for k in range(nfr):
+            ob.location = (off[0] + pc_["cen"][0], off[1] + pc_["cen"][1], Z[k] + pc_["cen"][2])
+            ob.keyframe_insert("location", frame=k + 1)
+        for fc in S._fcurves(ob.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+        ob.rigid_body.kinematic = True
+        ob.rigid_body.keyframe_insert("kinematic", frame=1)
+        if rel is not None:
+            ob.rigid_body.keyframe_insert("kinematic", frame=rel)
+            ob.rigid_body.kinematic = False
+            ob.rigid_body.keyframe_insert("kinematic", frame=rel + 1)
+            released.append(rel)
+        pc_["release"] = rel
+    t0 = time.time()
+    with bpy.context.temp_override(scene=scene, point_cache=rbw.point_cache):
+        bpy.ops.ptcache.bake(bake=True)
+    # piece trajectories (for checks and sound)
+    T = np.zeros((nfr, len(pieces), 3))
+    for k in range(nfr):
+        scene.frame_set(k + 1)
+        for q, pc_ in enumerate(pieces):
+            T[k, q] = pc_["ob"].matrix_world.translation
+    log(f"  level {li}: rigid bodies baked ({time.time() - t0:.1f}s), {len(released)} released")
+    return scene, {"traj": T, "release": [pc_["release"] for pc_ in pieces],
+                   "volumes": [pc_["vol"] for pc_ in pieces], "offset": off.tolist()}
+
+
+def _obj(G, name, v, f, mat=None, smooth=True):
+    """mesh object with consistent outward normals (Manifold booleans need them)"""
+    import bmesh
+    ob = G.mesh_object(name, v, f, mat, smooth=smooth)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    return ob
+
+
+def _rb(ob, kind, shape, mass=1.0, friction=0.5, restitution=0.0, damping=0.05):
+    import bpy
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.rigidbody.object_add(type=kind)
+    ob.select_set(False)
+    r = ob.rigid_body
+    r.collision_shape = shape
+    r.mesh_source = "BASE"
+    r.mass = max(1e-3, mass)
+    r.friction = friction
+    r.restitution = restitution
+    r.linear_damping = damping
+    r.angular_damping = damping * 2
+    r.use_margin = True
+    r.collision_margin = 0.001
+
+
+def _mesh_volume(me, X):
+    me.calc_loop_triangles()
+    tri = np.empty(len(me.loop_triangles) * 3, int)
+    me.loop_triangles.foreach_get("vertices", tri)
+    tri = tri.reshape(-1, 3)
+    a, b, c = X[tri[:, 0]], X[tri[:, 1]], X[tri[:, 2]]
+    return float(abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0)
+
+
+def _build_grid(G, g, conc, trim):
+    """Square-cell grid: one concrete plate with n×n square holes, a thin gold
+    layer on the blade tops, and a concrete frame with a gold inlay."""
+    import bpy
+    p, b, half, Hb, zt = g["pitch"], g["blade"], g["half"], g["height"], g["top"]
+    n = int(round(2 * half / p))
+    w = (p - b) / 2
+
+    def slab(name, z0, z1, mat, hw=half):
+        v = [(sx * hw, sy * hw, z) for z in (z0, z1) for sx in (-1, 1) for sy in (-1, 1)]
+        f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+        return _obj(G, name, v, f, mat, smooth=False)
+
+    # all cell holes as one mesh
+    V, F = [], []
+    for i in range(n):
+        for j in range(n):
+            cx, cy = -half + p * (i + 0.5), -half + p * (j + 0.5)
+            o = len(V)
+            V += [(cx + sx * w, cy + sy * w, z) for z in (zt - Hb - 1, zt + 1) for sx in (-1, 1) for sy in (-1, 1)]
+            F += [tuple(o + q for q in f) for f in
+                  [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]]
+    holes = _obj(G, "Holes", V, F, None, smooth=False)
+    t = g["trim"]
+    for name, z0, z1, mat in (("Grid", zt - Hb, zt - t, conc), ("GridTrim", zt - t, zt, trim)):
+        ob = slab(name, z0, z1, mat)
+        m = ob.modifiers.new("holes", "BOOLEAN")
+        m.operation = "DIFFERENCE"
+        m.solver = "MANIFOLD"
+        m.object = holes
+        G.bake(ob)
+        bv = ob.modifiers.new("bevel", "BEVEL")
+        bv.width = 0.0015
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+    bpy.data.objects.remove(holes)
+    # frame
+    fw = g["frame"]
+    outer = slab("Frame", zt - Hb - 0.01, zt + 0.012, conc, half + fw)
+    inner = slab("FrameHole", zt - Hb - 1, zt + 1, None, half - 0.0005)
+    m = outer.modifiers.new("hole", "BOOLEAN")
+    m.operation = "DIFFERENCE"
+    m.solver = "MANIFOLD"
+    m.object = inner
+    G.bake(outer)
+    bpy.data.objects.remove(inner)
+    bv = outer.modifiers.new("bevel", "BEVEL")
+    bv.width = 0.006
+    bv.segments = 3
+    bv.limit_method = "ANGLE"
+    # gold inlay on the frame top
+    a, c = half + fw * 0.35, half + fw * 0.65
+    v = [(-c, -c, 0), (c, -c, 0), (c, c, 0), (-c, c, 0), (-a, -a, 0), (a, -a, 0), (a, a, 0), (-a, a, 0)]
+    zz = zt + 0.0125
+    v = [(x, y, zz) for x, y, _ in v]
+    f = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    _obj(G, "FrameInlay", v, f, trim, smooth=False)
+
+
+# ====================================================================== sound
+def synth_audio(cfg, plans, infos, tl, path, sr=44100):
+    import wave
+    fps = cfg["render"]["fps"]
+    n = int(len(tl) / fps * sr) + sr // 4
+    out = np.zeros(n)
+    rng = np.random.default_rng(11)
+    R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]
+    hf = rng.standard_normal(n)
+    hf = hf - np.convolve(hf, np.ones(6) / 6, "same")          # bright "shhk" noise
+    env = np.zeros(n)
+    for f, (li, k) in enumerate(tl):
+        pl, inf = plans[li], infos[li]
+        s = cfg["levels"][li] / 100
+        z, v = pl["z"], pl["v"]
+        k1 = min(k + 1, len(z) - 1)
+        h = z[k] - zt
+        cutting = abs(h) < R and v[k] < -0.02
+        i0, i1 = int(f / fps * sr), int((f + 1) / fps * sr)
+        if cutting:
+            r2 = max(0.0, R * R - h * h) / (R * R)
+            env[i0:i1] += min(1.0, abs(v[k]) / 2.0) * (0.3 + 0.7 * r2) * 0.35
+        # first touch of the blades: metallic tick
+        if k > 0 and (z[k - 1] - R) >= zt > (z[k] - R):
+            _clink(out, i0, sr, rng, 0.9, 2400 + 900 * (1 - s), 1.0 - 0.4 * s)
+        # sticks landing on the floor / on each other
+        T = inf["traj"]
+        if len(T) and k1 < len(T) and k > 0:
+            vz0 = (T[k, :, 2] - T[k - 1, :, 2]) * fps
+            vz1 = (T[k1, :, 2] - T[k, :, 2]) * fps
+            hit = np.where((vz0 < -1.0) & (vz1 - vz0 > 1.0))[0]
+            for q in hit[:6]:
+                a = min(1.0, (vz1[q] - vz0[q]) / 5.0) * 0.5
+                _clink(out, i0 + int(rng.uniform(0, sr / fps)), sr, rng, a,
+                       rng.uniform(2800, 5200) * (1 - 0.35 * s), 1.0 - 0.5 * s)
+    env = np.convolve(env, np.ones(400) / 400, "same")
+    out += hf * env
+    # soft tick on every cut between levels
+    for f in range(1, len(tl)):
+        if tl[f][0] != tl[f - 1][0]:
+            t = np.arange(int(0.05 * sr)) / sr
+            i = int(f / fps * sr)
+            out[i:i + len(t)] += np.sin(2 * np.pi * 1100 * t) * np.exp(-t * 80) * 0.1
+    out = np.tanh(out / (np.abs(out).max() or 1) * 1.5) / np.tanh(1.5) * 0.85
+    pcm = (np.stack([out, out], 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+
+
+def _clink(out, i, sr, rng, amp, f0, bright):
+    t = np.arange(int(0.35 * sr)) / sr
+    sig = sum(np.sin(2 * np.pi * f0 * r * t + rng.uniform(0, 6)) * np.exp(-t * d / max(0.3, bright)) * wgt
+              for r, d, wgt in ((1.0, 18, 0.6), (2.76, 30, 0.3 * bright), (5.4, 45, 0.15 * bright)))
+    j = min(len(out), i + len(sig))
+    if i < len(out):
+        out[i:j] += sig[:j - i] * amp
+
+
+# ====================================================================== checks
+def physics_checks(cfg, plans, infos):
+    fps = cfg["render"]["fps"]
+    R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]
+    out = []
+    for pl, inf in zip(plans, infos):
+        z, v = pl["z"], pl["v"]
+        contact = next((k for k in range(len(z)) if z[k] - R < zt), None)
+        rest = next((k for k in range(len(z)) if contact is not None and k > contact
+                     and np.all(np.abs(v[k:]) < 1e-3)), None)
+        T = inf["traj"]
+        rel = [r for r in inf["release"] if r is not None]
+        end_speed = float(np.abs(T[-1] - T[-4]).max() * fps / 3) if len(T) and len(rel) else 0.0
+        out.append({"pct": pl["pct"], "passes": pl["passes"], "K_over_g": round(pl["K_over_g"], 3),
+                    "impact_frame": contact,
+                    "frames_contact_to_rest": None if rest is None else rest - contact,
+                    "cut_depth_final": round(float(zt - (z[-1] - R)), 3),
+                    "pieces": len(inf["release"]), "released": len(rel),
+                    "first_release_frame": min(rel) if rel else None,
+                    "pieces_max_speed_end_mps": round(end_speed, 3)})
+    return out
+
+
+def object_coverage(cfg):
+    c = cfg["camera"]
+    li, k = S.timeline(cfg)[0]
+    pl = plan_level(cfg, cfg["levels"][li])
+    off = level_offset(cfg, li)
+    P = np.array([off[0], off[1], pl["z"][k]])
+    loc = np.array(c["location"], float)
+    d = P - loc
+    fwd = np.array(c["target"], float) - loc
+    fwd /= np.linalg.norm(fwd)
+    zc = d @ fwd
+    W, H = 1080, 1920
+    fpx = c["focal_length"] / 36.0 * W
+    r_px = fpx * cfg["ball"]["radius"] / zc
+    right = np.cross(fwd, [0, 0, 1])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    v = H / 2 - fpx * (d @ up) / zc
+    # visible part of the disc (clipped at the top edge of the frame)
+    ys = np.linspace(v - r_px, v + r_px, 400)
+    wv = 2 * np.sqrt(np.maximum(0, r_px ** 2 - (ys - v) ** 2))
+    vis = wv[(ys >= 0) & (ys <= H)].sum() * (ys[1] - ys[0])
+    return float(vis / (W * H))
+
+
+# ====================================================================== main
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("config")
+    ap.add_argument("--set", action="append")
+    ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--still", help="level:frame -> single PNG")
+    args = ap.parse_args()
+    cfg = load_cfg(args.config, args.set)
+    work = os.path.join(ROOT, "work", cfg["name"])
+    os.makedirs(os.path.join(work, "frames"), exist_ok=True)
+    plans = [plan_level(cfg, p) for p in cfg["levels"]]
+    if args.plan:
+        R, zt = cfg["ball"]["radius"], cfg["grid"]["top"]
+        for pl in plans:
+            print(pl["pct"], "pass" if pl["passes"] else "stop", f"K/g={pl['K_over_g']:.2f}",
+                  f"depth={zt - (pl['z'][-1] - R):.3f}", f"z_end={pl['z'][-1]:.2f}")
+        return
+    import bpy
+    tl = S.timeline(cfg)
+    if args.still:
+        li, k = map(int, args.still.split(":"))
+        scene, _ = build_level(cfg, li, plans[li])
+        scene.frame_set(k + 1)
+        out = os.path.join(work, f"still_{li}_{k}.png")
+        scene.render.filepath = out
+        bpy.ops.render.render(write_still=True)
+        print("still ->", out)
+        return
+    infos = []
+    info_dir = os.path.join(work, "levels")
+    os.makedirs(info_dir, exist_ok=True)
+    for li in range(len(cfg["levels"])):
+        frames = [(f, k) for f, (l2, k) in enumerate(tl) if l2 == li]
+        need = [(f, k) for f, k in frames if not os.path.exists(os.path.join(work, "frames", f"{f:04d}.png"))]
+        ipath = os.path.join(info_dir, f"level_{li:02d}.npz")
+        if not need and os.path.exists(ipath):
+            d = np.load(ipath, allow_pickle=True)
+            infos.append({"traj": d["traj"], "release": list(d["release"]), "volumes": list(d["volumes"])})
+            continue
+        scene, info = build_level(cfg, li, plans[li])
+        np.savez(ipath, traj=info["traj"], release=np.array(info["release"], dtype=object),
+                 volumes=np.array(info["volumes"]))
+        infos.append(info)
+        for f, k in need:
+            scene.frame_set(k + 1)
+            scene.render.filepath = os.path.join(work, "frames", f"{f:04d}.png")
+            t0 = time.time()
+            bpy.ops.render.render(write_still=True)
+            print(f"frame {f + 1}/{len(tl)} (level {li}, {time.time() - t0:.1f}s)", flush=True)
+    # sound + encode (reuses the shorts encoder with this video's sound)
+    S.synth_audio = lambda c, sims, t, path: synth_audio(c, plans, infos, t, path)
+    out_dir = os.path.join(ROOT, "videos", cfg["name"])
+    os.makedirs(out_dir, exist_ok=True)
+    mp4 = os.path.join(out_dir, cfg["name"] + ".mp4")
+    boxes = S.encode(cfg, [None] * len(cfg["levels"]), work, mp4)
+    rep = {"physics": physics_checks(cfg, plans, infos),
+           "frame0_object_coverage": round(object_coverage(cfg), 3),
+           "video": S.video_checks(cfg, mp4, boxes, os.path.join(out_dir, "review"))}
+    meta, issues = S.write_txt(cfg, os.path.join(out_dir, cfg["name"] + ".txt"))
+    rep["text_issues"] = issues
+    with open(os.path.join(out_dir, "checks.json"), "w") as fh:
+        json.dump(rep, fh, indent=1)
+    print(json.dumps(rep, indent=1))
+
+
+if __name__ == "__main__":
+    main()
