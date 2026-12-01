@@ -81,6 +81,8 @@ def _run(K, R, zt, fps, n, drop_h, v0, sub=24, C=0.0):
                     # blade resistance + cutting drag (the drag never drops below
                     # `slot_drag`: material sliding in the slots keeps braking)
                     a += K * r2 + C * max(r2, SLOT_DRAG) * (-v)
+                elif K * r2 >= G_ACC:
+                    a = 0.0                # static hold: a stopped ball does not creep
             v += a * dt
             if cutting and v > 0:
                 v = 0.0                    # no bounce, a stopped ball stays put
@@ -122,6 +124,8 @@ def _run_funnel(K, R, g, fps, n, drop_h, v0, C, sub=24):
             a = -G_ACC
             if inside and v < 0:
                 a += K * e_ + C * max(e_, SLOT_DRAG) * (-v)
+            elif inside and K * e_ >= G_ACC:
+                a = 0.0                    # static hold
             v += a * dt
             if inside and v > 0:
                 v = 0.0
