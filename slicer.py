@@ -184,8 +184,14 @@ def build_level(cfg, li, plan, log=print):
     off = level_offset(cfg, li)
     # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
     p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
-    cells, poly, rc = _cells(gcfg)
-    square = gcfg.get("shape", "square") != "hex"
+    web = gcfg.get("shape") == "web"
+    if web:
+        wp = _web_cells(gcfg)
+        cells = [(0.0, 0.0)] * len(wp)
+        poly, rc = wp[0], 0.0
+    else:
+        cells, poly, rc = _cells(gcfg)
+    square = gcfg.get("shape", "square") not in ("hex", "web")
     w = (p - b) / 2
     if square:
         col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
@@ -207,6 +213,15 @@ def build_level(cfg, li, plan, log=print):
                 dx, dy = max(0.0, abs(cx) - w), max(0.0, abs(cy) - w)
                 if dx * dx + dy * dy > (R - 0.003) ** 2:
                     continue
+            elif web:
+                P = np.asarray(wp[ci]) - off
+                if np.hypot(P[:, 0], P[:, 1]).min() > R - 0.003:
+                    continue
+                bpy.data.objects.remove(col)
+                col = _prism(G, "Column", [tuple(q) for q in P], -2 * R, 2 * R, gcut)
+                col.hide_render = True
+                mod.object = col
+                cx = cy = 0.0
             elif math.hypot(cx, cy) > R + rc:
                 continue
             col.location = (cx, cy, 0)
@@ -245,6 +260,8 @@ def build_level(cfg, li, plan, log=print):
     Z = plan["z"]
     nfr = len(Z)
     scene.frame_start, scene.frame_end = 1, nfr
+    if cfg["pieces"].get("ballistic"):
+        return _ballistic(cfg, scene, ball, pieces, below, off, plan, zb, log)
     bpy.ops.rigidbody.world_add()
     rbw = scene.rigidbody_world
     rbw.substeps_per_frame = 20
@@ -321,6 +338,45 @@ def _obj(G, name, v, f, mat=None, smooth=True):
     return ob
 
 
+def _ballistic(cfg, scene, ball, pieces, below, off, plan, zb, log):
+    """No collisions at all: each piece moves with the ball until its top
+    clears the grid, then falls freely and straight down with the velocity it
+    had (nothing can be pushed sideways)."""
+    fps = cfg["render"]["fps"]
+    Z, V = plan["z"], plan["v"]
+    nfr = len(Z)
+    for k in range(nfr):
+        ball.location = (off[0], off[1], Z[k])
+        ball.keyframe_insert("location", frame=k + 1)
+    T = np.zeros((nfr, len(pieces), 3))
+    rels = []
+    for q, pc_ in enumerate(pieces):
+        ob = pc_["ob"]
+        m = ob.modifiers.new("clip", "BOOLEAN")
+        m.operation = "INTERSECT"
+        m.solver = "MANIFOLD"
+        m.material_mode = "TRANSFER"
+        m.object = below
+        rel = next((k for k in range(nfr) if Z[k] + pc_["top"] < zb - 0.004), None)
+        for k in range(nfr):
+            if rel is None or k <= rel:
+                z = Z[k]
+            else:
+                t = (k - rel) / fps
+                z = Z[rel] + V[rel] * t - 0.5 * G_ACC * t * t
+            T[k, q] = (off[0] + pc_["cen"][0], off[1] + pc_["cen"][1], z + pc_["cen"][2])
+            ob.location = tuple(T[k, q])
+            ob.keyframe_insert("location", frame=k + 1)
+        for fc in S._fcurves(ob.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+        pc_["release"] = rel
+        rels.append(rel)
+    log(f"  level: ballistic fall, {sum(r is not None for r in rels)} released")
+    return scene, {"traj": T, "release": rels, "volumes": [pc_["vol"] for pc_ in pieces],
+                   "offset": off.tolist()}
+
+
 def _rb(ob, kind, shape, mass=1.0, friction=0.5, restitution=0.0, damping=0.05):
     import bpy
     bpy.context.view_layer.objects.active = ob
@@ -373,12 +429,85 @@ def _cells(g):
     return cen, [(-w, -w), (w, -w), (w, w), (-w, w)], w * math.sqrt(2)
 
 
+def _web_cells(g):
+    """Spider-web cutter: a solid hub, concentric ring blades every `pitch`
+    and `spokes` radial blades. Returns one polygon (absolute x, y) per cell."""
+    pr, b, half = g["pitch"], g["blade"], g["half"]
+    ns, ph = int(g.get("spokes", 10)), math.radians(g.get("phase", 0.0))
+    hub = g.get("hub", pr)
+    polys = [[((hub - b / 2) * math.cos(2 * math.pi * k / 64), (hub - b / 2) * math.sin(2 * math.pi * k / 64))
+              for k in range(64)]]
+    r = hub
+    while r + b < half:
+        ri, ro = r + b / 2, min(r + pr, half) - b / 2
+        for j in range(ns):
+            t0, t1 = ph + 2 * math.pi * j / ns, ph + 2 * math.pi * (j + 1) / ns
+            pts = []
+            for rr, rev in ((ro, False), (ri, True)):
+                d = math.asin(min(0.99, (b / 2) / rr))
+                a0, a1 = t0 + d, t1 - d
+                nseg = max(3, int((a1 - a0) * rr / 0.008))
+                arc = [(rr * math.cos(a0 + (a1 - a0) * q / nseg), rr * math.sin(a0 + (a1 - a0) * q / nseg))
+                       for q in range(nseg + 1)]
+                pts += arc[::-1] if rev else arc
+            polys.append(pts)
+        r += pr
+    return polys
+
+
+def _circle(r, n=192):
+    return [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
 def _prism(G, name, poly, z0, z1, mat=None, at=(0.0, 0.0)):
     m = len(poly)
     v = [(at[0] + x, at[1] + y, z) for z in (z0, z1) for (x, y) in poly]
     f = [tuple(range(m))[::-1], tuple(range(m, 2 * m))]
     f += [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)]
     return _obj(G, name, v, f, mat, smooth=False)
+
+
+def _build_web(G, g, conc, trim):
+    """Round plate cut by the web cells, gold layer on the blade tops, round
+    concrete frame with a gold inlay ring."""
+    import bpy
+    half, Hb, zt, t, fw = g["half"], g["height"], g["top"], g["trim"], g["frame"]
+    V, F = [], []
+    for P in _web_cells(g):
+        m, o = len(P), len(V)
+        V += [(x, y, z) for z in (zt - Hb - 1, zt + 1) for (x, y) in P]
+        F += [tuple(o + k for k in range(m))[::-1], tuple(o + m + k for k in range(m))]
+        F += [(o + k, o + (k + 1) % m, o + m + (k + 1) % m, o + m + k) for k in range(m)]
+    hole = _obj(G, "Holes", V, F, None, smooth=False)
+    for name, z0, z1, mat in (("Grid", zt - Hb, zt - t, conc), ("GridTrim", zt - t, zt, trim)):
+        ob = _prism(G, name, _circle(half), z0, z1, mat)
+        m = ob.modifiers.new("holes", "BOOLEAN")
+        m.operation = "DIFFERENCE"
+        m.solver = "MANIFOLD"
+        m.object = hole
+        G.bake(ob)
+        bv = ob.modifiers.new("bevel", "BEVEL")
+        bv.width = 0.0015
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+    bpy.data.objects.remove(hole)
+    outer = _prism(G, "Frame", _circle(half + fw), zt - Hb - 0.01, zt + 0.012, conc)
+    inner = _prism(G, "FrameHole", _circle(half - 0.0005), zt - Hb - 1, zt + 1)
+    m = outer.modifiers.new("hole", "BOOLEAN")
+    m.operation = "DIFFERENCE"
+    m.solver = "MANIFOLD"
+    m.object = inner
+    G.bake(outer)
+    bpy.data.objects.remove(inner)
+    bv = outer.modifiers.new("bevel", "BEVEL")
+    bv.width = 0.006
+    bv.segments = 3
+    bv.limit_method = "ANGLE"
+    a, c = _circle(half + fw * 0.35), _circle(half + fw * 0.65)
+    n = len(a)
+    v = [(x, y, zt + 0.0125) for x, y in c] + [(x, y, zt + 0.0125) for x, y in a]
+    f = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    _obj(G, "FrameInlay", v, f, trim, smooth=False)
 
 
 def _build_grid(G, g, conc, trim):
@@ -395,6 +524,8 @@ def _build_grid(G, g, conc, trim):
         return _obj(G, name, v, f, mat, smooth=False)
 
     # all cell holes as one mesh
+    if g.get("shape") == "web":
+        return _build_web(G, g, conc, trim)
     cells, poly, _ = _cells(g)
     V, F = [], []
     m = len(poly)
