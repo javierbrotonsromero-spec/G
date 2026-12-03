@@ -294,14 +294,14 @@ def build_level(cfg, li, plan, log=print):
     off = level_offset(cfg, li)
     # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
     p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
-    web = gcfg.get("shape") in ("web", "voronoi", "strips")
+    web = gcfg.get("shape") in ("web", "voronoi", "strips", "rotor")
     if web:
         wp = _poly_cells(gcfg)
         cells = [(0.0, 0.0)] * len(wp)
         poly, rc = wp[0], 0.0
     else:
         cells, poly, rc = _cells(gcfg)
-    square = gcfg.get("shape", "square") not in ("hex", "web", "voronoi", "strips")
+    square = gcfg.get("shape", "square") not in ("hex", "web", "voronoi", "strips", "rotor")
     w = (p - b) / 2
     if square:
         col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
@@ -476,12 +476,31 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
         sx = 1.0 / math.sqrt(sz)
         return (sx, sx, sz)
 
+    # spinning rotor: the cutter turns at `spin` rev/s; from contact on the
+    # ball turns with it (gripped by the blades). Angle 0 at contact.
+    om = 2 * math.pi * cfg["grid"].get("spin", 0.0)
+
+    def phi(k):
+        return om * max(0, k - k0) / fps
+
+    if om:
+        for ob in scene.objects:
+            if ob.name.split(".")[0] in ("Grid", "GridTrim"):
+                for k in range(nfr):
+                    ob.rotation_euler = (0.0, 0.0, om * (k - k0) / fps)
+                    ob.keyframe_insert("rotation_euler", frame=k + 1)
+                for fc in S._fcurves(ob.animation_data.action):
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = "LINEAR"
+
     for k in range(nfr):
         S_ = scl(sz_at((k - k0) / fps))
         ball.location = (off[0], off[1], zp + (Z[k] - zp) * S_[2])
         ball.scale = S_
+        ball.rotation_euler = (0.0, 0.0, phi(k))
         ball.keyframe_insert("location", frame=k + 1)
         ball.keyframe_insert("scale", frame=k + 1)
+        ball.keyframe_insert("rotation_euler", frame=k + 1)
     T = np.zeros((nfr, len(pieces), 3))
     rels = []
     for q, pc_ in enumerate(pieces):
@@ -497,8 +516,11 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
         for k in range(nfr):
             if rel is None or k <= rel:
                 S_ = scl(sz_at((k - k0) / fps))
-                T[k, q] = (off[0] + c[0] * S_[0], off[1] + c[1] * S_[1], zp + (Z[k] + c[2] - zp) * S_[2])
-                Sr, Tr = S_, T[k, q].copy()
+                ph = phi(k)
+                cx, cy = c[0] * S_[0], c[1] * S_[1]
+                T[k, q] = (off[0] + cx * math.cos(ph) - cy * math.sin(ph),
+                           off[1] + cx * math.sin(ph) + cy * math.cos(ph), zp + (Z[k] + c[2] - zp) * S_[2])
+                Sr, Tr, phr = S_, T[k, q].copy(), ph
             else:
                 t = (k - rel) / fps
                 sz = 1.0 + (Sr[2] - 1.0) * math.exp(-t / tau) * math.cos(2 * math.pi * fq * 1.4 * t) \
@@ -507,8 +529,10 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
                 T[k, q] = (Tr[0], Tr[1], Tr[2] + V[rel] * t - 0.5 * G_ACC * t * t)
             ob.location = tuple(T[k, q])
             ob.scale = S_
+            ob.rotation_euler = (0.0, 0.0, phr)
             ob.keyframe_insert("location", frame=k + 1)
             ob.keyframe_insert("scale", frame=k + 1)
+            ob.keyframe_insert("rotation_euler", frame=k + 1)
         for fc in S._fcurves(ob.animation_data.action):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
@@ -573,7 +597,30 @@ def _cells(g):
 
 def _poly_cells(g):
     sh = g.get("shape")
-    return _voronoi_cells(g) if sh == "voronoi" else _strip_cells(g) if sh == "strips" else _web_cells(g)
+    return (_voronoi_cells(g) if sh == "voronoi" else _strip_cells(g) if sh == "strips"
+            else _rotor_cells(g) if sh == "rotor" else _web_cells(g))
+
+
+def _rotor_cells(g):
+    """Rotor cutter: a hub ring and `blades` curved (spiral) blades, theta =
+    theta_j + twist * r, running out past the rim. One polygon per cell."""
+    b, half = g["blade"], g["half"]
+    nb, tw = int(g.get("blades", 8)), g.get("twist", 1.2)
+    hub = g.get("hub", 0.07)
+    polys = [_circle(hub - b / 2, 64)]
+    r1 = half + 0.1
+    rs = np.linspace(hub + b / 2, r1, 40)
+    for j in range(nb):
+        t0, t1 = 2 * math.pi * j / nb, 2 * math.pi * (j + 1) / nb
+        pts = []
+        for r in rs:                                  # blade j side, outward
+            a = t0 + tw * r + math.asin(min(0.99, b / 2 / r))
+            pts.append((r * math.cos(a), r * math.sin(a)))
+        for r in rs[::-1]:                            # blade j+1 side, inward
+            a = t1 + tw * r - math.asin(min(0.99, b / 2 / r))
+            pts.append((r * math.cos(a), r * math.sin(a)))
+        polys.append(pts)
+    return polys
 
 
 def _poly_dist(P):
@@ -823,7 +870,9 @@ def _build_web(G, g, conc, trim):
         bv.segments = 2
         bv.limit_method = "ANGLE"
     bpy.data.objects.remove(hole)
-    outer = _prism(G, "Frame", _outline(g, fw), zt - Hb - 0.01, zt + 0.012, conc)
+    fo = g.get("frame_outline")
+    outer = _prism(G, "Frame", _outline(dict(g, outline=fo, outline_rot=g.get("frame_rot", 0.0)), fw) if fo
+                   else _outline(g, fw), zt - Hb - 0.01, zt + 0.012, conc)
     inner = _prism(G, "FrameHole", _outline(g, -0.0005), zt - Hb - 1, zt + 1)
     m = outer.modifiers.new("hole", "BOOLEAN")
     m.operation = "DIFFERENCE"
@@ -856,7 +905,7 @@ def _build_grid(G, g, conc, trim):
         return _obj(G, name, v, f, mat, smooth=False)
 
     # all cell holes as one mesh
-    if g.get("shape") in ("web", "voronoi", "strips"):
+    if g.get("shape") in ("web", "voronoi", "strips", "rotor"):
         return _build_web(G, g, conc, trim)
     if g.get("shape") == "funnel":
         return _build_funnel(G, g, conc, trim)
@@ -992,7 +1041,11 @@ def physics_checks(cfg, plans, infos):
                      and np.all(np.abs(v[k:]) < 1e-3)), None)
         T = inf["traj"]
         rel = [r for r in inf["release"] if r is not None]
-        lat = float(np.hypot(*np.moveaxis(np.diff(T[..., :2], axis=0), -1, 0)).max() * fps) if len(rel) else 0.0
+        lat = 0.0                                  # sideways speed after release only
+        for q, r in enumerate(inf["release"]):
+            if r is not None and r + 2 < len(T):
+                d = np.diff(T[r + 1:, q, :2], axis=0)
+                lat = max(lat, float(np.hypot(d[:, 0], d[:, 1]).max() * fps))
         out.append({"pct": pl["pct"], "passes": pl["passes"], "K_over_g": round(pl["K_over_g"], 3),
                     "impact_frame": contact,
                     "frames_contact_to_rest": None if rest is None else rest - contact,
