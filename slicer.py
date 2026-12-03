@@ -294,14 +294,14 @@ def build_level(cfg, li, plan, log=print):
     off = level_offset(cfg, li)
     # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
     p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
-    web = gcfg.get("shape") in ("web", "voronoi")
+    web = gcfg.get("shape") in ("web", "voronoi", "strips")
     if web:
         wp = _poly_cells(gcfg)
         cells = [(0.0, 0.0)] * len(wp)
         poly, rc = wp[0], 0.0
     else:
         cells, poly, rc = _cells(gcfg)
-    square = gcfg.get("shape", "square") not in ("hex", "web", "voronoi")
+    square = gcfg.get("shape", "square") not in ("hex", "web", "voronoi", "strips")
     w = (p - b) / 2
     if square:
         col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
@@ -325,7 +325,7 @@ def build_level(cfg, li, plan, log=print):
                     continue
             elif web:
                 P = np.asarray(wp[ci]) - off
-                if np.hypot(P[:, 0], P[:, 1]).min() > R - 0.003:
+                if _poly_dist(P) > R - 0.003:
                     continue
                 bpy.data.objects.remove(col)
                 col = _prism(G, "Column", [tuple(q) for q in P], -2 * R, 2 * R, gcut)
@@ -572,7 +572,46 @@ def _cells(g):
 
 
 def _poly_cells(g):
-    return _voronoi_cells(g) if g.get("shape") == "voronoi" else _web_cells(g)
+    sh = g.get("shape")
+    return _voronoi_cells(g) if sh == "voronoi" else _strip_cells(g) if sh == "strips" else _web_cells(g)
+
+
+def _poly_dist(P):
+    """distance from the origin to a polygon (0 if inside)"""
+    P = np.asarray(P, float)
+    Q = np.roll(P, -1, 0)
+    cr = P[:, 0] * Q[:, 1] - P[:, 1] * Q[:, 0]
+    if np.all(cr >= 0) or np.all(cr <= 0):
+        return 0.0
+    d = Q - P
+    t = np.clip(-(P * d).sum(1) / np.maximum((d * d).sum(1), 1e-12), 0, 1)
+    C = P + d * t[:, None]
+    return float(np.hypot(C[:, 0], C[:, 1]).min())
+
+
+def _strip_cells(g):
+    """Egg-slicer cutter: parallel blades every `pitch` at angle `angle` (deg);
+    each open strip is a long rectangle (the plate outline trims them)."""
+    p, b = g["pitch"], g["blade"]
+    th = math.radians(g.get("angle", 0.0))
+    u, v = np.array([math.cos(th), math.sin(th)]), np.array([-math.sin(th), math.cos(th)])
+    L, ph = 3.0, g.get("phase", 0.5) * p
+    out = []
+    for j in range(-int(L / p), int(L / p) + 1):
+        a, c = j * p + ph + b / 2, (j + 1) * p + ph - b / 2
+        out.append([tuple(map(float, q)) for q in (-L * u + a * v, L * u + a * v, L * u + c * v, -L * u + c * v)])
+    return out
+
+
+def _outline(g, d=0.0):
+    """plate outline offset by d: circle of radius `half`, or a regular
+    polygon (`outline: triangle|square|pentagon`) with inradius `half`"""
+    nv = {"triangle": 3, "square": 4, "pentagon": 5}.get(g.get("outline", "circle"))
+    if nv is None:
+        return _circle(g["half"] + d)
+    r = (g["half"] + d) / math.cos(math.pi / nv)
+    rot = math.radians(g.get("outline_rot", -90.0))
+    return [(r * math.cos(rot + 2 * math.pi * k / nv), r * math.sin(rot + 2 * math.pi * k / nv)) for k in range(nv)]
 
 
 def _voronoi_cells(g):
@@ -744,7 +783,7 @@ def _build_web(G, g, conc, trim):
         F += [(o + k, o + (k + 1) % m, o + m + (k + 1) % m, o + m + k) for k in range(m)]
     hole = _obj(G, "Holes", V, F, None, smooth=False)
     for name, z0, z1, mat in (("Grid", zt - Hb, zt - t, conc), ("GridTrim", zt - t, zt, trim)):
-        ob = _prism(G, name, _circle(half), z0, z1, mat)
+        ob = _prism(G, name, _outline(g), z0, z1, mat)
         m = ob.modifiers.new("holes", "BOOLEAN")
         m.operation = "DIFFERENCE"
         m.solver = "MANIFOLD"
@@ -755,8 +794,8 @@ def _build_web(G, g, conc, trim):
         bv.segments = 2
         bv.limit_method = "ANGLE"
     bpy.data.objects.remove(hole)
-    outer = _prism(G, "Frame", _circle(half + fw), zt - Hb - 0.01, zt + 0.012, conc)
-    inner = _prism(G, "FrameHole", _circle(half - 0.0005), zt - Hb - 1, zt + 1)
+    outer = _prism(G, "Frame", _outline(g, fw), zt - Hb - 0.01, zt + 0.012, conc)
+    inner = _prism(G, "FrameHole", _outline(g, -0.0005), zt - Hb - 1, zt + 1)
     m = outer.modifiers.new("hole", "BOOLEAN")
     m.operation = "DIFFERENCE"
     m.solver = "MANIFOLD"
@@ -767,7 +806,7 @@ def _build_web(G, g, conc, trim):
     bv.width = 0.006
     bv.segments = 3
     bv.limit_method = "ANGLE"
-    a, c = _circle(half + fw * 0.35), _circle(half + fw * 0.65)
+    a, c = _outline(g, fw * 0.35), _outline(g, fw * 0.65)
     n = len(a)
     v = [(x, y, zt + 0.0125) for x, y in c] + [(x, y, zt + 0.0125) for x, y in a]
     f = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
@@ -788,7 +827,7 @@ def _build_grid(G, g, conc, trim):
         return _obj(G, name, v, f, mat, smooth=False)
 
     # all cell holes as one mesh
-    if g.get("shape") in ("web", "voronoi"):
+    if g.get("shape") in ("web", "voronoi", "strips"):
         return _build_web(G, g, conc, trim)
     if g.get("shape") == "funnel":
         return _build_funnel(G, g, conc, trim)
