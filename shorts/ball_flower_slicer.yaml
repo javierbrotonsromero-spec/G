@@ -1,11 +1,11 @@
-# Gold ball falls onto a floating triangular egg-slicer of parallel blades (slicer.py) -> gold slices.
-name: gold_ball_tri_slicer
+# Gold ball falls onto a floating five-petal flower slicer of parallel blades (slicer.py) -> gold slices.
+name: gold_ball_flower_slicer
 series: Gold Ball vs 10 Textures
 number: 25
 seed: 19
 levels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 timing: {lead: 0.07, step: 1.4}
-grid: {shape: strips, outline: triangle, pitch: 0.065, angle: 90, phase: 0.5, blade: 0.010, height: 0.14, half: 0.6, top: 1.35, frame: 0.08}
+grid: {shape: strips, outline: flower, points: 5, lobe: 0.26, pitch: 0.065, angle: 90, phase: 0.5, blade: 0.010, height: 0.14, half: 0.56, top: 1.35, frame: 0.08}
 ball: {radius: 0.45, subdiv: 6, jitter: 0.0}
 cut: {drop_height: 0.12, drop_speed: 1.0, pass_from: 55, t_cut_hard: 0.75, t_cut_soft: 0.4}
 pieces: {ballistic: true}
@@ -20,7 +20,7 @@ text:
   label_y: 0.085
   question_y: 0.04
 meta:
-  description: "A solid gold ball drops onto a triangular slicer of razor thin blades at 11 levels of softness, until it wobbles, gives way and falls apart into perfect gold slices. Which level was the most satisfying for you?"
+  description: "A solid gold ball drops onto a flower shaped slicer of razor thin blades at 11 levels of softness, until it wobbles, gives way and falls apart into perfect gold slices. Which level was the most satisfying for you?"
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "Which one was more satisfying to watch, 60% or 100%?"

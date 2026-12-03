@@ -603,10 +603,39 @@ def _strip_cells(g):
     return out
 
 
+def _offset_poly(P, d):
+    """mitred outward offset of a CCW polygon (convex or star-shaped)"""
+    P = np.asarray(P, float)
+    n = len(P)
+    out = []
+    for i in range(n):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % n]
+        e1, e2 = (b - a) / np.linalg.norm(b - a), (c - b) / np.linalg.norm(c - b)
+        n1, n2 = np.array([e1[1], -e1[0]]), np.array([e2[1], -e2[0]])
+        m = n1 + n2
+        out.append(tuple(map(float, b + m * (d / (1.0 + n1 @ n2)))))
+    return out
+
+
 def _outline(g, d=0.0):
     """plate outline offset by d: circle of radius `half`, or a regular
     polygon (`outline: triangle|square|pentagon`) with inradius `half`"""
-    nv = {"triangle": 3, "square": 4, "pentagon": 5}.get(g.get("outline", "circle"))
+    if g.get("outline") == "star":
+        n, ri, ro = int(g.get("points", 6)), g["half"], g.get("outer", 1.6 * g["half"])
+        rot = math.radians(g.get("outline_rot", 90.0))
+        P = [((ro if k % 2 == 0 else ri) * math.cos(rot + math.pi * k / n),
+              (ro if k % 2 == 0 else ri) * math.sin(rot + math.pi * k / n)) for k in range(2 * n)]
+        return _offset_poly(P, d)
+    if g.get("outline") == "flower":
+        n, amp = int(g.get("points", 5)), g.get("lobe", 0.28)
+        rot = math.radians(g.get("outline_rot", -90.0))
+        P = []
+        for k in range(240):
+            t = 2 * math.pi * k / 240
+            r = g["half"] + amp * (0.5 + 0.5 * math.cos(n * (t - rot))) ** 1.5
+            P.append((r * math.cos(t), r * math.sin(t)))
+        return _offset_poly(P, d)
+    nv = {"triangle": 3, "square": 4, "pentagon": 5, "hexagon": 6}.get(g.get("outline", "circle"))
     if nv is None:
         return _circle(g["half"] + d)
     r = (g["half"] + d) / math.cos(math.pi / nv)
