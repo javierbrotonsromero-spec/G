@@ -294,14 +294,14 @@ def build_level(cfg, li, plan, log=print):
     off = level_offset(cfg, li)
     # pieces = ball ∩ cell column (in ball space; cells shifted by -offset)
     p, b, half = gcfg["pitch"], gcfg["blade"], gcfg["half"]
-    web = gcfg.get("shape") == "web"
+    web = gcfg.get("shape") in ("web", "voronoi")
     if web:
-        wp = _web_cells(gcfg)
+        wp = _poly_cells(gcfg)
         cells = [(0.0, 0.0)] * len(wp)
         poly, rc = wp[0], 0.0
     else:
         cells, poly, rc = _cells(gcfg)
-    square = gcfg.get("shape", "square") not in ("hex", "web")
+    square = gcfg.get("shape", "square") not in ("hex", "web", "voronoi")
     w = (p - b) / 2
     if square:
         col = box("Column", (0, 0, 0), (w, w, 2 * R), gcut)
@@ -458,9 +458,30 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
     fps = cfg["render"]["fps"]
     Z, V = plan["z"], plan["v"]
     nfr = len(Z)
+    # softness you can see: on impact the ball jiggles like a firm jelly
+    # (volume preserving, amplitude grows with softness, capped so it never
+    # flattens), pivoting on the blade tops; loose pieces keep wobbling
+    # in length as they fall.
+    jc = cfg.get("jiggle", {})
+    sft = plan["pct"] / 100.0
+    R, zp = cfg["ball"]["radius"], cfg["grid"]["top"]
+    amp = jc.get("amp", 0.0) * sft ** 0.8
+    fq, tau = lerp(*jc.get("freq", [7.0, 4.0]), sft), lerp(*jc.get("decay", [0.12, 0.32]), sft)
+    k0 = next((k for k in range(nfr) if Z[k] - R < zp), nfr)
+
+    def sz_at(t):
+        return 1.0 - amp * math.exp(-t / tau) * math.sin(2 * math.pi * fq * t) if t > 0 else 1.0
+
+    def scl(sz):
+        sx = 1.0 / math.sqrt(sz)
+        return (sx, sx, sz)
+
     for k in range(nfr):
-        ball.location = (off[0], off[1], Z[k])
+        S_ = scl(sz_at((k - k0) / fps))
+        ball.location = (off[0], off[1], zp + (Z[k] - zp) * S_[2])
+        ball.scale = S_
         ball.keyframe_insert("location", frame=k + 1)
+        ball.keyframe_insert("scale", frame=k + 1)
     T = np.zeros((nfr, len(pieces), 3))
     rels = []
     for q, pc_ in enumerate(pieces):
@@ -472,15 +493,22 @@ def _ballistic(cfg, scene, ball, pieces, below, off, plan, thr, log):
         m.object = below
         zb_ = thr(pc_)
         rel = next((k for k in range(nfr) if Z[k] + pc_["top"] < zb_ - 0.004), None)
+        c = pc_["cen"]
         for k in range(nfr):
             if rel is None or k <= rel:
-                z = Z[k]
+                S_ = scl(sz_at((k - k0) / fps))
+                T[k, q] = (off[0] + c[0] * S_[0], off[1] + c[1] * S_[1], zp + (Z[k] + c[2] - zp) * S_[2])
+                Sr, Tr = S_, T[k, q].copy()
             else:
                 t = (k - rel) / fps
-                z = Z[rel] + V[rel] * t - 0.5 * G_ACC * t * t
-            T[k, q] = (off[0] + pc_["cen"][0], off[1] + pc_["cen"][1], z + pc_["cen"][2])
+                sz = 1.0 + (Sr[2] - 1.0) * math.exp(-t / tau) * math.cos(2 * math.pi * fq * 1.4 * t) \
+                    + 0.5 * amp * math.exp(-t / tau) * math.sin(2 * math.pi * fq * 1.4 * t)
+                S_ = scl(sz)
+                T[k, q] = (Tr[0], Tr[1], Tr[2] + V[rel] * t - 0.5 * G_ACC * t * t)
             ob.location = tuple(T[k, q])
+            ob.scale = S_
             ob.keyframe_insert("location", frame=k + 1)
+            ob.keyframe_insert("scale", frame=k + 1)
         for fc in S._fcurves(ob.animation_data.action):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
@@ -541,6 +569,70 @@ def _cells(g):
     w = (p - b) / 2
     cen = [(-half + p * (i + 0.5), -half + p * (j + 0.5)) for i in range(n) for j in range(n)]
     return cen, [(-w, -w), (w, -w), (w, w), (-w, w)], w * math.sqrt(2)
+
+
+def _poly_cells(g):
+    return _voronoi_cells(g) if g.get("shape") == "voronoi" else _web_cells(g)
+
+
+def _voronoi_cells(g):
+    """Cracked-stone cutter: relaxed (blue-noise) Voronoi cells of mean size
+    ~`pitch` over the round plate, each shrunk by half a blade. Deterministic
+    from `vseed`. Returns one polygon (absolute x, y) per cell."""
+    p, b, half = g["pitch"], g["blade"], g["half"]
+    rng = np.random.default_rng(int(g.get("vseed", 7)))
+    R = half + 1.5 * p
+    dmin = g.get("spacing", 0.85) * p
+    pts = []
+    for _ in range(200000):                       # dart throwing
+        q = rng.uniform(-R, R, 2)
+        if q @ q > R * R:
+            continue
+        if pts and np.min(np.sum((np.asarray(pts) - q) ** 2, 1)) < dmin * dmin:
+            continue
+        pts.append(q)
+    P = np.asarray(pts)
+
+    def clip(poly, n, c):                          # keep n·x <= c
+        out = []
+        for i in range(len(poly)):
+            a, bb = poly[i], poly[(i + 1) % len(poly)]
+            da, db = n @ a - c, n @ bb - c
+            if da <= 0:
+                out.append(a)
+            if da * db < 0:
+                out.append(a + (bb - a) * (da / (da - db)))
+        return out
+
+    def cells(P, shrink):
+        res = []
+        for i, s in enumerate(P):
+            poly = [s + np.array(v) * 3 * p for v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            d = P - s
+            near = np.where((np.sum(d * d, 1) < (3 * p) ** 2) & (np.arange(len(P)) != i))[0]
+            for j in near:
+                L = np.linalg.norm(d[j])
+                n = d[j] / L
+                poly = clip(poly, n, n @ s + L / 2 - shrink)
+                if len(poly) < 3:
+                    break
+            res.append(poly)
+        return res
+
+    for _ in range(int(g.get("relax", 3))):        # Lloyd relaxation (interior seeds)
+        C = cells(P, 0.0)
+        for i, poly in enumerate(C):
+            if np.hypot(*P[i]) < half and len(poly) >= 3:
+                P[i] = np.mean(poly, 0)
+    out = []
+    for poly in cells(P, b / 2):
+        if len(poly) < 3:
+            continue
+        A = np.asarray(poly)
+        if np.hypot(A[:, 0], A[:, 1]).min() > half:
+            continue
+        out.append([tuple(map(float, v)) for v in A])
+    return out
 
 
 def _web_cells(g):
@@ -645,7 +737,7 @@ def _build_web(G, g, conc, trim):
     import bpy
     half, Hb, zt, t, fw = g["half"], g["height"], g["top"], g["trim"], g["frame"]
     V, F = [], []
-    for P in _web_cells(g):
+    for P in _poly_cells(g):
         m, o = len(P), len(V)
         V += [(x, y, z) for z in (zt - Hb - 1, zt + 1) for (x, y) in P]
         F += [tuple(o + k for k in range(m))[::-1], tuple(o + m + k for k in range(m))]
@@ -696,7 +788,7 @@ def _build_grid(G, g, conc, trim):
         return _obj(G, name, v, f, mat, smooth=False)
 
     # all cell holes as one mesh
-    if g.get("shape") == "web":
+    if g.get("shape") in ("web", "voronoi"):
         return _build_web(G, g, conc, trim)
     if g.get("shape") == "funnel":
         return _build_funnel(G, g, conc, trim)
