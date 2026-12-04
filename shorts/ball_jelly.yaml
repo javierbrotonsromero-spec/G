@@ -22,5 +22,5 @@ meta:
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "Which one was more satisfying to watch, 70% or 100%?"
-render: {render_scale: 1.0, samples: 40, adaptive_threshold: 0.02}
+render: {render_scale: 1.0, samples: 28, adaptive_threshold: 0.03}
 music: {enabled: true, level: 0.14, bpm: 72}
