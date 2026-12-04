@@ -10,7 +10,7 @@ timing: {drop_height: 1.9, drop_speed: 0.6, lead: 0.12, step: 1.5}
 jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
 physics:
   jelly: {memory: 0.65, yield_min: 0.05, alpha_min: 0.035, less_damping: 0.55, wobble: 0.45}
-camera: {focal_length: 40, location: [0.0, -4.2, 3.0], target: [0.0, 0.0, 2.05]}
+camera: {focal_length: 62, location: [0.0, -5.6, 2.9], target: [0.0, 0.0, 2.0]}
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 concrete_hq: {set: concrete_floor_worn_001, texture_scale: 0.9, brightness: 0.88, normal_strength: 1.3, ao_strength: 1.0}
 lighting: {hdri: hdri/studio_small_09_4k.hdr}
