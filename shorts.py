@@ -150,6 +150,10 @@ def simulate_level(cfg, li, pct, work, log=print):
         q["settle_delay"] += jl.get("wobble", 0.4) * s_eff ** 1.2
         q["settle_time"] += jl.get("wobble", 0.4) * 0.6 * s_eff
         q["sleep_after"] = int(q["sleep_after"] * (1 + 4 * s_eff))
+        if jl.get("never_set"):
+            # pure jelly: never adopts its squeezed shape, so after passing a
+            # hole it springs back round instead of staying a tube
+            q["settle_delay"] += 99.0
     if ph.get("min_damping"):
         # thick paste: more internal viscosity, no wrinkling while it flows
         body.p["damping"] = max(body.p["damping"], ph["min_damping"])
@@ -157,6 +161,7 @@ def simulate_level(cfg, li, pct, work, log=print):
     dt = 1.0 / fps / sub
     n = int(round((tm["lead"] + tm["step"]) * fps))
     R_frames, S_frames, imp, vol = [], [], [], []
+    reformed = False
     t0 = time.time()
     for f in range(n):
         R_frames.append(body.render_surface().astype(np.float32))
@@ -165,7 +170,23 @@ def simulate_level(cfg, li, pct, work, log=print):
         body.impact = 0.0
         for k in range(sub):
             body.step(dt, world, (f * sub + k) * dt, iters=tm["iters"] + int(round(2 * pct / 100)))
+            if ph.get("straight"):
+                # falls straight down: no sideways drift of the body as a whole
+                body.v[:, :2] -= body.v[:, :2].mean(0)
+                body.x[:, :2] -= body.x[:, :2].mean(0) - off
         imp.append(body.impact)
+        if ph.get("reform") and not reformed and hasattr(stage, "zc") and \
+                body.surface()[:, 2].mean() < stage.zc - stage.T / 2 + ph.get("reform_at", -0.5):
+            # mostly through the hole: the jelly springs back to its round shape (pops
+            # out of the hole) and falls
+            reformed = True
+            body.rest_now = body.rest0.copy()
+            body.Q = body._cluster_offsets(body.rest_now)
+            body._update_aqq()
+            body.frozen = False
+            body.t_hit = None
+            body.p["flow"] = 0.0
+            body.p["alpha"] = max(body.p["alpha"], ph["reform"])
     out = dict(render=np.stack(R_frames), surf=np.stack(S_frames), impacts=np.array(imp),
                volume=np.array(vol) / body.V0, tris=rt, stris=st, nodes=np.array(body.n),
                size=np.array(obj.size))

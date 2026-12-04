@@ -4,15 +4,17 @@ name: gold_ball_jelly
 series: Gold Ball vs 10 Textures
 number: 25
 seed: 25
-stage: {type: plate, zc: 1.0, T: 0.2, A: 0.78, sides: 6, rot: 30.0, hole: 0.42, sink: 0.52}
-softness_scale: 0.88   # above this the jelly tears into a puddle
+stage: {type: plate, zc: 1.0, T: 0.2, A: 0.78, sides: 6, rot: 30.0, hole: 0.38, sink: 0.48}
+softness_scale: 0.55   # 0-60 % stay stuck in the hole, 70-100 % squeeze through
 object: {type: ball, radius: 0.47}
-levels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.12, step: 1.7}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.12, step: 1.9}
 jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
 physics:
   jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
   friction_scale: 0.05
+  reform: 0.08      # once through the hole it springs back round
+  straight: true    # falls straight down, never sideways
 camera: {focal_length: 58, location: [0.0, -5.0, 1.8], target: [0.0, 0.0, 1.05]}   # figure in the middle of the screen, ball falls from the top
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 concrete_hq: {set: concrete_floor_worn_001, texture_scale: 0.9, brightness: 0.88, normal_strength: 1.3, ao_strength: 1.0}
@@ -20,7 +22,7 @@ lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_sm
 text:
   question: "Which one squeezes through the hole?"
 meta:
-  description: "A gold ball falls onto a floating concrete plate with one hole at 11 levels of softness, from solid metal that gets stuck to wobbly gold jelly that squeezes right through. Which level was the most satisfying for you?"
+  description: "A gold ball falls onto a floating concrete plate with one hole at 10 levels of softness, from solid metal that gets stuck to wobbly gold jelly that squeezes right through. Which level was the most satisfying for you?"
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "At what percentage did it start squeezing through for you?"
