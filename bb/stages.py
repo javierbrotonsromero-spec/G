@@ -218,7 +218,73 @@ class FunnelStage(Stage):
             _capsule(g, f"Strut{k}", p0, p1, self.strut_r, mats["concrete"])
 
 
-STAGES = {"hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
+class PlateStage(Stage):
+    """Floating polygonal concrete slab (hexagon by default) with a countersunk
+    hole right through it. Hard levels stay on top; soft ones squeeze through
+    the hole and fall out of the bottom of the shot."""
+    floor = None
+
+    def __init__(self, zc=1.0, T=0.22, A=0.95, sides=6, rot=30.0, hole=0.26, sink=0.38,
+                 sink_depth=0.07, bevel=0.025):
+        self.zc, self.T, self.A, self.n, self.rot = zc, T, A, sides, rot
+        self.rh, self.rs, self.ds, self.bev = hole, sink, sink_depth, bevel
+        self.top = zc + T / 2
+
+    def _poly(self):
+        # regular polygon with inradius A
+        Rc = self.A / math.cos(math.pi / self.n)
+        a0 = math.radians(self.rot)
+        return np.array([(Rc * math.cos(a0 + 2 * math.pi * i / self.n),
+                          Rc * math.sin(a0 + 2 * math.pi * i / self.n)) for i in range(self.n)])
+
+    def sdfs(self):
+        V = self._poly()
+        zc, T, top = self.zc, self.T, self.top
+        k = (self.rs - self.rh) / self.ds
+
+        def f(P):
+            dxy = sd_poly2(P[:, :2], V) + self.bev
+            dz = np.abs(P[:, 2] - zc) - T / 2 + self.bev
+            q = np.stack([np.maximum(dxy, 0), np.maximum(dz, 0)], 1)
+            d = np.linalg.norm(q, axis=1) + np.minimum(np.maximum(dxy, dz), 0) - self.bev
+            r = np.hypot(P[:, 0], P[:, 1])
+            cut = (r - self.rh - k * np.maximum(0.0, P[:, 2] - (top - self.ds))) / math.sqrt(1 + k * k)
+            return np.maximum(d, -cut)
+        return [f]
+
+    def build(self, g, mats):
+        import bpy
+        V = self._poly()
+        n, z0, z1 = self.n, self.zc - self.T / 2, self.top
+        verts = [(x, y, z0) for x, y in V] + [(x, y, z1) for x, y in V]
+        faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        body = g.mesh_object("Plate", verts, faces, mats["concrete"], smooth=False)
+        k = (self.rs - self.rh) / self.ds
+        prof = [(0.0, z0 - 0.2), (self.rh, z0 - 0.2), (self.rh, z1 - self.ds), (self.rs, z1),
+                (self.rs + k * 0.2, z1 + 0.2), (0.0, z1 + 0.2)]
+        cv, cf = revolve_profile(prof, 160)
+        cut = g.mesh_object("Cutter", cv, cf, smooth=False)
+        boo = body.modifiers.new("hole", "BOOLEAN")
+        boo.operation = "DIFFERENCE"
+        boo.object = cut
+        bev = body.modifiers.new("bev", "BEVEL")
+        bev.width = self.bev
+        bev.segments = 3
+        bev.limit_method = "ANGLE"
+        g.bake(body)
+        bpy.data.objects.remove(cut)
+        _smooth_by_angle(body)
+        # gold rim on the hole and gold trims along the top edges
+        _torus(g, "HoleRim", self.rs + 0.004, 0.011, z1 - 0.004, mats["trim"])
+        Vi = V * (1 - 0.035 / self.A)
+        for i in range(n):
+            a = np.array([*Vi[i], z1 + 0.002])
+            b = np.array([*Vi[(i + 1) % n], z1 + 0.002])
+            _capsule(g, f"Trim{i}", a, b, 0.012, mats["trim"])
+
+
+STAGES = {"plate": PlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
