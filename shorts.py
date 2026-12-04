@@ -135,6 +135,18 @@ def simulate_level(cfg, li, pct, work, log=print):
         body.p["friction"] *= ph["friction_scale"]
     if ph.get("visc"):
         body.p["visc"] = ph["visc"] * s_eff
+    jl = ph.get("jelly")
+    if jl:
+        # soft jelly: springs back towards a rounded dome (little plastic flow),
+        # never sags flat (stiffness floor) and wobbles longer before it sets
+        q = body.p
+        q["flow"] *= 1.0 - jl.get("memory", 0.6) * s_eff
+        q["yield_"] = max(q["yield_"], jl.get("yield_min", 0.0) * s_eff)
+        q["alpha"] = max(q["alpha"], jl.get("alpha_min", 0.0))
+        q["damping"] *= 1.0 - jl.get("less_damping", 0.5) * s_eff
+        q["settle_delay"] += jl.get("wobble", 0.4) * s_eff ** 1.2
+        q["settle_time"] += jl.get("wobble", 0.4) * 0.6 * s_eff
+        q["sleep_after"] = int(q["sleep_after"] * (1 + 4 * s_eff))
     if ph.get("min_damping"):
         # thick paste: more internal viscosity, no wrinkling while it flows
         body.p["damping"] = max(body.p["damping"], ph["min_damping"])
@@ -217,7 +229,9 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     from bb import goldlib as G
     stage, obj = make(cfg)
     studio = G.Studio(cfg)
-    mats = {"gold": G.gold(cfg["gold"]), "concrete": G.concrete(cfg["concrete"]),
+    conc = G.concrete_hq(cfg["concrete_hq"]) if cfg.get("concrete_hq") is not None \
+        else G.concrete(cfg["concrete"])
+    mats = {"gold": G.gold(cfg["gold"]), "concrete": conc,
             "trim": G.trim(cfg["gold"])}
     stage.build(G, mats)
     s0 = sims[0]
@@ -414,6 +428,14 @@ def synth_audio(cfg, sims, tl, path, sr=44100):
             i = int(f / fps * sr)
             out[i:i + len(t)] += np.sin(2 * np.pi * 1100 * t) * np.exp(-t * 80) * 0.12
     out = np.tanh(out / (np.abs(out).max() or 1) * 1.4) / np.tanh(1.4) * 0.85
+    mu = cfg.get("music", {})
+    if mu.get("enabled", False):
+        # original relaxing music (synthesized here, no copyright), kept low under the SFX
+        from bb.music import ambient
+        bg = ambient(n / sr, seed=int(mu.get("seed", cfg["seed"])), bpm=float(mu.get("bpm", 72)))
+        bg = np.pad(bg, (0, max(0, n - len(bg))))[:n]
+        out = out * float(mu.get("sfx_level", 0.75)) + bg * float(mu.get("level", 0.14))
+        out = np.clip(out, -0.98, 0.98)
     pcm = (np.stack([out, out], 1) * 32767).astype(np.int16)
     with wave.open(path, "wb") as w:
         w.setnchannels(2)
