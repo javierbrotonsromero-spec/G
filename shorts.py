@@ -142,6 +142,9 @@ def simulate_level(cfg, li, pct, work, log=print):
         q = body.p
         q["flow"] *= 1.0 - jl.get("memory", 0.6) * s_eff
         q["yield_"] = max(q["yield_"], jl.get("yield_min", 0.0) * s_eff)
+        if jl.get("alpha_end"):
+            from bb.plastic import _lerp_log
+            q["alpha"] = _lerp_log(0.9, jl["alpha_end"], s_eff ** 2.0)
         q["alpha"] = max(q["alpha"], jl.get("alpha_min", 0.0))
         q["damping"] *= 1.0 - jl.get("less_damping", 0.5) * s_eff
         q["settle_delay"] += jl.get("wobble", 0.4) * s_eff ** 1.2
