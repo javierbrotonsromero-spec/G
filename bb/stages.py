@@ -290,9 +290,9 @@ class BladePlateStage(PlateStage):
     countersink: hard levels rest on the spinning blades, soft ones get pressed
     into lobes between them and squeeze through the gaps."""
 
-    def __init__(self, blades=3, blade_w=0.07, blade_t=0.035, blade_z=None, rps=0.9, hub=0.07, **kw):
+    def __init__(self, blades=3, blade_w=0.07, blade_t=0.035, blade_z=None, rps=0.9, hub=0.07, inner=0.0, **kw):
         super().__init__(**kw)
-        self.nb, self.bw, self.bt, self.rps, self.hub = blades, blade_w, blade_t, rps, hub
+        self.nb, self.bw, self.bt, self.rps, self.hub, self.inner = blades, blade_w, blade_t, rps, hub, inner
         self.bz = self.top - self.ds - 0.03 if blade_z is None else blade_z
         self.rotor = None
 
@@ -301,7 +301,8 @@ class BladePlateStage(PlateStage):
 
     def sdfs(self):
         base = super().sdfs()
-        L, w, th, bz, nb, hub = self.rh + 0.02, self.bw / 2, self.bt / 2, self.bz, self.nb, self.hub
+        r0 = self.inner
+        L, w, th, bz, nb, hub = self.rh + 0.02 - r0, self.bw / 2, self.bt / 2, self.bz, self.nb, self.hub
 
         def blades(P, t=0.0):
             a = self.angle(t)
@@ -312,12 +313,14 @@ class BladePlateStage(PlateStage):
                 u = x * math.cos(b) - y * math.sin(b)
                 v = x * math.sin(b) + y * math.cos(b)
                 # rounded flat blade from the axis to the hole wall
-                qx = np.abs(u - L / 2) - L / 2 + th
+                qx = np.abs(u - r0 - L / 2) - L / 2 + th
                 qy = np.abs(v) - w + th
                 qz = np.abs(z) - th + th * 0.999
                 q = np.stack([np.maximum(qx, 0), np.maximum(qy, 0), np.maximum(qz, 0)], 1)
                 d = np.minimum(d, np.linalg.norm(q, axis=1) + np.minimum(np.maximum(qx, np.maximum(qy, qz)), 0) - th)
             r = np.hypot(x, y)
+            if hub <= 0:
+                return d
             dh = np.maximum(r - hub, np.abs(z) - 1.6 * th)
             return np.minimum(d, dh)
         blades.timed = True
@@ -332,21 +335,23 @@ class BladePlateStage(PlateStage):
         bs.inputs["Base Color"].default_value = (0.62, 0.64, 0.68, 1)
         bs.inputs["Metallic"].default_value = 1.0
         bs.inputs["Roughness"].default_value = 0.22
-        L, w, th = self.rh + 0.02, self.bw / 2, self.bt / 2
+        r0 = self.inner
+        L, w, th = self.rh + 0.02 - r0, self.bw / 2, self.bt / 2
         parts = []
         for i in range(self.nb):
             a = 2 * math.pi * i / self.nb
             bpy.ops.mesh.primitive_cube_add(size=1)
             b = bpy.context.object
             b.scale = (L, 2 * w, 2 * th)
-            b.location = (L / 2 * math.cos(a), L / 2 * math.sin(a), 0)
+            b.location = ((r0 + L / 2) * math.cos(a), (r0 + L / 2) * math.sin(a), 0)
             b.rotation_euler = (0, 0, a)
             bev = b.modifiers.new("bev", "BEVEL")
             bev.width = th * 0.9
             bev.segments = 4
             parts.append(b)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=self.hub, depth=3.2 * th)
-        parts.append(bpy.context.object)
+        if self.hub > 0:
+            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=self.hub, depth=3.2 * th)
+            parts.append(bpy.context.object)
         for o in parts:
             o.data.materials.clear()
             o.data.materials.append(st)
