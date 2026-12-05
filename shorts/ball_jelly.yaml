@@ -22,7 +22,7 @@ lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_sm
 text:
   question: "Which one squeezes through the hole?"
 meta:
-  description: "A gold ball falls onto a floating concrete plate with one hole at 10 levels of softness, from solid metal that gets stuck to wobbly gold jelly that squeezes right through. Which level was the most satisfying for you?"
+  description: "A heavy gold ball drops onto a floating hexagonal concrete plate with a single hole in the middle, tested at 10 different levels of softness. At 10% it is basically solid metal: it clunks into the hole and stays stuck on top. As the softness goes up, the gold starts to bulge, wobble and sag into the opening, and the softest levels turn into a squishy gold jelly that stretches, squeezes all the way through the hole, pops back into a perfect sphere and drops out of the frame. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the exact moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "At what percentage did it start squeezing through for you?"

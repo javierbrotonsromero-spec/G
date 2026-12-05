@@ -159,7 +159,7 @@ def simulate_level(cfg, li, pct, work, log=print):
         body.p["damping"] = max(body.p["damping"], ph["min_damping"])
     sub = tm["substeps"]
     dt = 1.0 / fps / sub
-    n = int(round((tm["lead"] + tm["step"]) * fps))
+    n = int(round((tm["lead"] + max([tm["step"]] + list(tm.get("steps") or []))) * fps))
     R_frames, S_frames, imp, vol = [], [], [], []
     reformed = False
     t0 = time.time()
@@ -201,10 +201,11 @@ def timeline(cfg):
     the very end so the video loops seamlessly."""
     fps = cfg["render"]["fps"]
     lead = int(round(cfg["timing"]["lead"] * fps))
-    step = int(round(cfg["timing"]["step"] * fps))
+    steps = cfg["timing"].get("steps") or [cfg["timing"]["step"]] * len(cfg["levels"])
     tl = []
     for li in range(len(cfg["levels"])):
-        tl += [(li, lead + k) for k in range(step)]
+        # per-level duration: stuck levels cut fast, squeezing ones get time to drop out
+        tl += [(li, lead + k) for k in range(int(round(steps[li] * fps)))]
     tl += [(0, k) for k in range(lead)]
     return tl
 
