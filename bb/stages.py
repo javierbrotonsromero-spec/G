@@ -332,9 +332,9 @@ class BladePlateStage(PlateStage):
         st = bpy.data.materials.new("Steel")
         st.use_nodes = True
         bs = st.node_tree.nodes["Principled BSDF"]
-        bs.inputs["Base Color"].default_value = (0.62, 0.64, 0.68, 1)
+        bs.inputs["Base Color"].default_value = (0.16, 0.17, 0.19, 1)
         bs.inputs["Metallic"].default_value = 1.0
-        bs.inputs["Roughness"].default_value = 0.22
+        bs.inputs["Roughness"].default_value = 0.16
         r0 = self.inner
         L, w, th = self.rh + 0.02 - r0, self.bw / 2, self.bt / 2
         parts = []
