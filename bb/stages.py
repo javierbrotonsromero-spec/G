@@ -226,8 +226,10 @@ class PlateStage(Stage):
     floor = None
 
     def __init__(self, zc=1.0, T=0.22, A=0.95, sides=6, rot=30.0, hole=0.26, sink=0.38,
-                 sink_depth=0.07, bevel=0.025):
+                 sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0):
         self.zc, self.T, self.A, self.n, self.rot = zc, T, A, sides, rot
+        # lobes > 0: flower-shaped hole, radius scaled by 1 + lobe_amp*cos(lobes*(theta - lobe_rot))
+        self.lobes, self.lamp, self.lrot = lobes, lobe_amp, math.radians(lobe_rot)
         self.rh, self.rs, self.ds, self.bev = hole, sink, sink_depth, bevel
         self.top = zc + T / 2
 
@@ -237,6 +239,11 @@ class PlateStage(Stage):
         a0 = math.radians(self.rot)
         return np.array([(Rc * math.cos(a0 + 2 * math.pi * i / self.n),
                           Rc * math.sin(a0 + 2 * math.pi * i / self.n)) for i in range(self.n)])
+
+    def _scale(self, th):
+        if not self.lobes:
+            return 1.0
+        return 1.0 + self.lamp * np.cos(self.lobes * (th - self.lrot))
 
     def sdfs(self):
         V = self._poly()
@@ -249,7 +256,9 @@ class PlateStage(Stage):
             q = np.stack([np.maximum(dxy, 0), np.maximum(dz, 0)], 1)
             d = np.linalg.norm(q, axis=1) + np.minimum(np.maximum(dxy, dz), 0) - self.bev
             r = np.hypot(P[:, 0], P[:, 1])
-            cut = (r - self.rh - k * np.maximum(0.0, P[:, 2] - (top - self.ds))) / math.sqrt(1 + k * k)
+            s = self._scale(np.arctan2(P[:, 1], P[:, 0]))
+            smin = 1.0 - (self.lamp if self.lobes else 0.0)
+            cut = (r / s - self.rh - k * np.maximum(0.0, P[:, 2] - (top - self.ds))) / math.sqrt(1 + k * k) * smin
             return np.maximum(d, -cut)
         return [f]
 
@@ -264,7 +273,9 @@ class PlateStage(Stage):
         k = (self.rs - self.rh) / self.ds
         prof = [(0.0, z0 - 0.2), (self.rh, z0 - 0.2), (self.rh, z1 - self.ds), (self.rs, z1),
                 (self.rs + k * 0.2, z1 + 0.2), (0.0, z1 + 0.2)]
-        cv, cf = revolve_profile(prof, 160)
+        cv, cf = revolve_profile(prof, 240 if self.lobes else 160)
+        if self.lobes:
+            cv = [(x * self._scale(math.atan2(y, x)), y * self._scale(math.atan2(y, x)), z) for x, y, z in cv]
         cut = g.mesh_object("Cutter", cv, cf, smooth=False)
         boo = body.modifiers.new("hole", "BOOLEAN")
         boo.operation = "DIFFERENCE"
@@ -277,7 +288,15 @@ class PlateStage(Stage):
         bpy.data.objects.remove(cut)
         _smooth_by_angle(body)
         # gold rim on the hole and gold trims along the top edges
-        _torus(g, "HoleRim", self.rs + 0.004, 0.011, z1 - 0.004, mats["trim"])
+        if self.lobes:
+            m = 120
+            th = np.linspace(0, 2 * math.pi, m, endpoint=False)
+            pts = [np.array([(self.rs + 0.004) * self._scale(a) * math.cos(a),
+                             (self.rs + 0.004) * self._scale(a) * math.sin(a), z1 - 0.004]) for a in th]
+            for i in range(m):
+                _capsule(g, f"HoleRim{i}", pts[i], pts[(i + 1) % m], 0.011, mats["trim"], seg=12, rings=3)
+        else:
+            _torus(g, "HoleRim", self.rs + 0.004, 0.011, z1 - 0.004, mats["trim"])
         Vi = V * (1 - 0.035 / self.A)
         for i in range(n):
             a = np.array([*Vi[i], z1 + 0.002])

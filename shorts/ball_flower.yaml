@@ -1,0 +1,30 @@
+# #27: gold ball falls onto a floating pentagonal concrete plate with a five-petal flower-shaped hole
+# (shorts.py soft-body solver): hard levels rest on the hole, soft ones bulge into the petals and squeeze through.
+name: gold_ball_flower
+series: Gold Ball vs 10 Textures
+number: 27
+seed: 27
+stage: {type: plate, zc: 1.0, T: 0.2, A: 0.78, sides: 5, rot: 90.0, hole: 0.36, sink: 0.46, lobes: 5, lobe_amp: 0.22, lobe_rot: 90.0}
+softness_scale: 0.55   # 0-60 % stay stuck in the hole, 70-100 % squeeze through
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 2.6}   # steps: per-level durations (fast cuts)
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  reform: 0.08      # once through the hole it springs back round
+  straight: true    # falls straight down, never sideways
+camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}   # close, seen a bit from above
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete_hq: {set: concrete_floor_worn_001, texture_scale: 0.9, brightness: 0.88, normal_strength: 1.3, ao_strength: 1.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr}
+text:
+  question: "Which one squeezes through the flower?"
+meta:
+  description: "A heavy gold ball drops onto a floating pentagonal concrete plate with a five-petal flower-shaped hole cut right through the middle, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the flower, rocks for a moment and stays stuck on top because it is far too wide to fit. As the softness goes up, the gold starts to sag into the hole and bulge into the five petals, and the softest levels turn into a squishy gold jelly that takes the exact shape of the flower, squeezes all the way through, pops back into a perfect sphere and drops out of the frame. Same ball, same drop height and same hole every time, so the only thing that changes is how soft the gold is. Watch the gold fill every petal right before it slips through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "At what percentage did it start taking the shape of the flower for you?"
+render: {render_scale: 1.0, samples: 28, adaptive_threshold: 0.03}
+music: {enabled: true, level: 0.14, bpm: 72}
