@@ -278,12 +278,20 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         return sims[li]["render"][min(k, len(sims[li]["render"]) - 1)].mean(0)
 
     # object location keyframes -> Cycles motion blur on the fall
+    fps = cfg["render"]["fps"]
+    rotor = getattr(stage, "rotor", None)
     for f, (li, k) in enumerate(tl):
         ob.location = tuple(map(float, centroid(li, k)))
         ob.keyframe_insert("location", frame=f)
+        if rotor is not None:
+            # spinning blades: keyframed so Cycles blurs them, angle = sim time
+            stage.update(k / fps)
+            rotor.keyframe_insert("rotation_euler", index=2, frame=f)
     # no blur across cuts: hold the location around each cut
-    if ob.animation_data and ob.animation_data.action:
-        for fc in _fcurves(ob.animation_data.action):
+    for o in [ob] + ([rotor] if rotor is not None else []):
+        if not (o.animation_data and o.animation_data.action):
+            continue
+        for fc in _fcurves(o.animation_data.action):
             for kp in fc.keyframe_points:
                 kp.interpolation = "CONSTANT" if _is_cut(tl, int(kp.co[0])) else "LINEAR"
 
@@ -292,7 +300,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
 
     def set_mesh(li, k):
         X = sims[li]["render"][k].astype(np.float64)
-        X = smoother(X, world, int(cfg["render"].get("cleanup", 10) + 34 * (cfg["levels"][li] / 100) ** 1.5))
+        X = smoother(X, world, int(cfg["render"].get("cleanup", 10) + 34 * (cfg["levels"][li] / 100) ** 1.5), k / fps)
         X = X - X.mean(0)
         me.vertices.foreach_set("co", X.ravel())
         me.update()
@@ -349,15 +357,15 @@ class SurfaceCleanup:
             S[:, d] = np.bincount(a, X[b, d], self.n) + np.bincount(b, X[a, d], self.n)
         return S / self.deg[:, None] - X
 
-    def __call__(self, X, world, iters):
+    def __call__(self, X, world, iters, t=0.0):
         X = X.copy()
         for i in range(iters):
             X += 0.5 * self.lap(X)
             X -= 0.53 * self.lap(X)
-            d = world.sdf(X)
+            d = world.sdf(X, t)
             m = d < 0.004
             if m.any():
-                dd, nn = world.sdf_grad(X[m])
+                dd, nn = world.sdf_grad(X[m], t)
                 X[m] += (0.004 - dd)[:, None] * nn
         return X
 

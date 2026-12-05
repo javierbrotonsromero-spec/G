@@ -47,15 +47,16 @@ class World:
         self.fns = fns
 
     def sdf(self, P, t=0.0):
-        return np.min([f(P) for f in self.fns], axis=0)
+        # obstacles flagged `timed` move (e.g. spinning blades) and take the time
+        return np.min([f(P, t) if getattr(f, "timed", False) else f(P) for f in self.fns], axis=0)
 
     def sdf_grad(self, P, t=0.0, eps=1e-3):
-        d = self.sdf(P)
+        d = self.sdf(P, t)
         g = np.empty_like(P)
         for k in range(3):
             o = np.zeros(3)
             o[k] = eps
-            g[:, k] = self.sdf(P + o) - self.sdf(P - o)
+            g[:, k] = self.sdf(P + o, t) - self.sdf(P - o, t)
         return d, g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
 
@@ -284,7 +285,89 @@ class PlateStage(Stage):
             _capsule(g, f"Trim{i}", a, b, 0.012, mats["trim"])
 
 
-STAGES = {"plate": PlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
+class BladePlateStage(PlateStage):
+    """PlateStage with steel blades spinning flat inside the hole, just under the
+    countersink: hard levels rest on the spinning blades, soft ones get pressed
+    into lobes between them and squeeze through the gaps."""
+
+    def __init__(self, blades=3, blade_w=0.07, blade_t=0.035, blade_z=None, rps=0.9, hub=0.07, **kw):
+        super().__init__(**kw)
+        self.nb, self.bw, self.bt, self.rps, self.hub = blades, blade_w, blade_t, rps, hub
+        self.bz = self.top - self.ds - 0.03 if blade_z is None else blade_z
+        self.rotor = None
+
+    def angle(self, t):
+        return 2 * math.pi * self.rps * t
+
+    def sdfs(self):
+        base = super().sdfs()
+        L, w, th, bz, nb, hub = self.rh + 0.02, self.bw / 2, self.bt / 2, self.bz, self.nb, self.hub
+
+        def blades(P, t=0.0):
+            a = self.angle(t)
+            x, y, z = P[:, 0], P[:, 1], P[:, 2] - bz
+            d = np.full(len(P), 1e9)
+            for i in range(nb):
+                b = -(a + 2 * math.pi * i / nb)
+                u = x * math.cos(b) - y * math.sin(b)
+                v = x * math.sin(b) + y * math.cos(b)
+                # rounded flat blade from the axis to the hole wall
+                qx = np.abs(u - L / 2) - L / 2 + th
+                qy = np.abs(v) - w + th
+                qz = np.abs(z) - th + th * 0.999
+                q = np.stack([np.maximum(qx, 0), np.maximum(qy, 0), np.maximum(qz, 0)], 1)
+                d = np.minimum(d, np.linalg.norm(q, axis=1) + np.minimum(np.maximum(qx, np.maximum(qy, qz)), 0) - th)
+            r = np.hypot(x, y)
+            dh = np.maximum(r - hub, np.abs(z) - 1.6 * th)
+            return np.minimum(d, dh)
+        blades.timed = True
+        return base + [blades]
+
+    def build(self, g, mats):
+        import bpy
+        super().build(g, mats)
+        st = bpy.data.materials.new("Steel")
+        st.use_nodes = True
+        bs = st.node_tree.nodes["Principled BSDF"]
+        bs.inputs["Base Color"].default_value = (0.62, 0.64, 0.68, 1)
+        bs.inputs["Metallic"].default_value = 1.0
+        bs.inputs["Roughness"].default_value = 0.22
+        L, w, th = self.rh + 0.02, self.bw / 2, self.bt / 2
+        parts = []
+        for i in range(self.nb):
+            a = 2 * math.pi * i / self.nb
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            b = bpy.context.object
+            b.scale = (L, 2 * w, 2 * th)
+            b.location = (L / 2 * math.cos(a), L / 2 * math.sin(a), 0)
+            b.rotation_euler = (0, 0, a)
+            bev = b.modifiers.new("bev", "BEVEL")
+            bev.width = th * 0.9
+            bev.segments = 4
+            parts.append(b)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=self.hub, depth=3.2 * th)
+        parts.append(bpy.context.object)
+        for o in parts:
+            o.data.materials.clear()
+            o.data.materials.append(st)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in parts:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = parts[-1]
+        bpy.ops.object.convert(target="MESH")
+        bpy.ops.object.join()
+        rot = bpy.context.object
+        rot.name = "Rotor"
+        rot.location = (0, 0, self.bz)
+        bpy.ops.object.shade_smooth()
+        self.rotor = rot
+
+    def update(self, t):
+        if self.rotor is not None:
+            self.rotor.rotation_euler = (0, 0, self.angle(t))
+
+
+STAGES = {"plate": PlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
