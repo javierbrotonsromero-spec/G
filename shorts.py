@@ -409,10 +409,14 @@ class Overlay:
     def _text(self, lay, text, font, ycen, fill=(255, 255, 255, 255)):
         from PIL import Image, ImageDraw, ImageFilter
         W, H = self.W, self.H
-        px = font.size
-        stroke = max(2, int(0.11 * px))
         d = ImageDraw.Draw(lay)
-        bb = d.textbbox((0, 0), text, font=font, stroke_width=stroke)
+        while True:  # shrink until the line fits inside the safe width
+            px = font.size
+            stroke = max(2, int(0.11 * px))
+            bb = d.textbbox((0, 0), text, font=font, stroke_width=stroke)
+            if bb[2] - bb[0] <= 0.74 * W or px <= 12:
+                break
+            font = font.font_variant(size=int(px * 0.93))
         x = (W - (bb[2] - bb[0])) / 2 - bb[0]
         y = ycen * H - (bb[3] - bb[1]) / 2 - bb[1]
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
