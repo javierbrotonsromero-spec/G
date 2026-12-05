@@ -4,7 +4,7 @@ name: gold_ball_flower
 series: Gold Ball vs 10 Textures
 number: 27
 seed: 27
-stage: {type: plate, zc: 1.0, T: 0.2, A: 0.90, sides: 5, rot: 90.0, hole: 0.48, sink: 0.58, lobes: 5, lobe_amp: 0.22, lobe_rot: 90.0}
+stage: {type: plate, zc: 1.0, T: 0.2, A: 0.88, sides: 5, rot: 90.0, hole: 0.46, sink: 0.56, lobes: 5, lobe_amp: 0.22, lobe_rot: 90.0}
 softness_scale: 0.55   # 0-60 % stay stuck in the hole, 70-100 % squeeze through
 object: {type: ball, radius: 0.47}
 levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
