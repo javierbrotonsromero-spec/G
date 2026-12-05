@@ -343,14 +343,14 @@ class BladePlateStage(PlateStage):
             bpy.ops.mesh.primitive_cube_add(size=1)
             b = bpy.context.object
             b.scale = (L, 2 * w, 2 * th)
-            b.location = ((r0 + L / 2) * math.cos(a), (r0 + L / 2) * math.sin(a), 0)
+            b.location = ((r0 + L / 2) * math.cos(a), (r0 + L / 2) * math.sin(a), self.bz)
             b.rotation_euler = (0, 0, a)
             bev = b.modifiers.new("bev", "BEVEL")
             bev.width = th * 0.9
             bev.segments = 4
             parts.append(b)
         if self.hub > 0:
-            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=self.hub, depth=3.2 * th)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=self.hub, depth=3.2 * th, location=(0, 0, self.bz))
             parts.append(bpy.context.object)
         for o in parts:
             o.data.materials.clear()
@@ -363,7 +363,10 @@ class BladePlateStage(PlateStage):
         bpy.ops.object.join()
         rot = bpy.context.object
         rot.name = "Rotor"
-        rot.location = (0, 0, self.bz)
+        # pivot on the hole axis (joined mesh keeps world positions)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bpy.context.scene.cursor.location = (0, 0, self.bz)
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
         bpy.ops.object.shade_smooth()
         self.rotor = rot
 

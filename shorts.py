@@ -85,6 +85,8 @@ def make(cfg):
 # ====================================================================== sim
 def sim_key(cfg, pct):
     keys = {k: cfg[k] for k in ("stage", "object", "timing", "seed")}
+    # per-level playback durations only change the edit, not the simulation
+    keys["timing"] = {k: v for k, v in keys["timing"].items() if k != "steps"}
     if cfg.get("physics"):
         keys["physics"] = cfg["physics"]
     keys["softness_scale"] = cfg.get("softness_scale", 1.0)
