@@ -1,0 +1,252 @@
+{
+ "sim": [
+  {
+   "impact_frame": 15,
+   "frames_to_rest": 7,
+   "oscillations": 1,
+   "max_volume_change": 0.023428672626866875,
+   "pct": 10,
+   "nodes": 3694,
+   "final_height_ratio": 1.0041913986206055
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": 8,
+   "oscillations": 1,
+   "max_volume_change": 0.019317107432209824,
+   "pct": 20,
+   "nodes": 3687,
+   "final_height_ratio": 1.0050791501998901
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": 11,
+   "oscillations": 1,
+   "max_volume_change": 0.014169538290634054,
+   "pct": 30,
+   "nodes": 3668,
+   "final_height_ratio": 1.005804181098938
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": 13,
+   "oscillations": 1,
+   "max_volume_change": 0.01179281495214024,
+   "pct": 40,
+   "nodes": 3683,
+   "final_height_ratio": 1.0163785219192505
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": 6,
+   "oscillations": 1,
+   "max_volume_change": 0.008307664442844032,
+   "pct": 50,
+   "nodes": 3690,
+   "final_height_ratio": 1.1002206802368164
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": null,
+   "oscillations": 0,
+   "max_volume_change": 0.004637307466260454,
+   "pct": 60,
+   "nodes": 3690,
+   "final_height_ratio": 0.9996940493583679
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": null,
+   "oscillations": 0,
+   "max_volume_change": 0.004100462349970413,
+   "pct": 70,
+   "nodes": 3675,
+   "final_height_ratio": 0.9998092651367188
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": null,
+   "oscillations": 0,
+   "max_volume_change": 0.0031367903459387225,
+   "pct": 80,
+   "nodes": 3683,
+   "final_height_ratio": 1.2545689344406128
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": null,
+   "oscillations": 0,
+   "max_volume_change": 0.002923758546665156,
+   "pct": 90,
+   "nodes": 3662,
+   "final_height_ratio": 0.9977204203605652
+  },
+  {
+   "impact_frame": 15,
+   "frames_to_rest": null,
+   "oscillations": 0,
+   "max_volume_change": 0.002712006895611352,
+   "pct": 100,
+   "nodes": 3688,
+   "final_height_ratio": 0.9987695813179016
+  }
+ ],
+ "frame0_object_coverage": 0.047,
+ "params": {
+  "10": {
+   "softness": 0.1,
+   "rigid": 0.47265625,
+   "alpha": 0.8619694956745234,
+   "beta": 0.3865521861373727,
+   "yield_": 0.25262348457148515,
+   "flow": 0.19217559938927617,
+   "damping": 0.057499999999999996,
+   "friction": 0.6599999999999999,
+   "settle_delay": 0.002933747150759313,
+   "settle_time": 0.10843511987785524,
+   "sleep_speed": 0.06,
+   "sleep_after": 6
+  },
+  "20": {
+   "softness": 0.2,
+   "rigid": 0.140625,
+   "alpha": 0.7572513546271928,
+   "beta": 0.43693623964693484,
+   "yield_": 0.1906010255109373,
+   "flow": 0.2503110457464633,
+   "damping": 0.05499999999999999,
+   "friction": 0.6199999999999999,
+   "settle_delay": 0.010761031995945898,
+   "settle_time": 0.12006220914929266,
+   "sleep_speed": 0.06,
+   "sleep_after": 9
+  },
+  "30": {
+   "softness": 0.3,
+   "rigid": 0.00390625,
+   "alpha": 0.6102207842684462,
+   "beta": 0.49431614687599557,
+   "yield_": 0.13477114611832058,
+   "flow": 0.31651863101076416,
+   "damping": 0.0525,
+   "friction": 0.58,
+   "settle_delay": 0.023015744799822355,
+   "settle_time": 0.13330372620215283,
+   "sleep_speed": 0.06,
+   "sleep_after": 12
+  },
+  "40": {
+   "softness": 0.4,
+   "rigid": 0.0,
+   "alpha": 0.45105832964245424,
+   "beta": 0.5567703894794331,
+   "yield_": 0.09062450273916431,
+   "flow": 0.3885812186301152,
+   "damping": 0.049999999999999996,
+   "friction": 0.5399999999999999,
+   "settle_delay": 0.039471639397348886,
+   "settle_time": 0.14771624372602304,
+   "sleep_speed": 0.06,
+   "sleep_after": 16
+  },
+  "50": {
+   "softness": 0.5,
+   "rigid": 0.0,
+   "alpha": 0.305827964072482,
+   "beta": 0.6232913349574571,
+   "yield_": 0.05842596573710156,
+   "flow": 0.465336155720143,
+   "damping": 0.0475,
+   "friction": 0.49999999999999994,
+   "settle_delay": 0.05997792529658917,
+   "settle_time": 0.1630672311440286,
+   "sleep_speed": 0.06,
+   "sleep_after": 20
+  },
+  "60": {
+   "softness": 0.6,
+   "rigid": 0.0,
+   "alpha": 0.1902043541728967,
+   "beta": 0.6932435773494234,
+   "yield_": 0.036307725346110466,
+   "flow": 0.5460502815570271,
+   "damping": 0.045,
+   "friction": 0.45999999999999996,
+   "settle_delay": 0.08442212415521595,
+   "settle_time": 0.1792100563114054,
+   "sleep_speed": 0.06,
+   "sleep_after": 25
+  },
+  "70": {
+   "softness": 0.7,
+   "rigid": 0.0,
+   "alpha": 0.10850818280469202,
+   "beta": 0.766184504749056,
+   "yield_": 0.02183201678179144,
+   "flow": 0.6302128900950645,
+   "damping": 0.042499999999999996,
+   "friction": 0.42,
+   "settle_delay": 0.11271494562191725,
+   "settle_time": 0.19604257801901293,
+   "sleep_speed": 0.06,
+   "sleep_after": 29
+  },
+  "80": {
+   "softness": 0.8,
+   "rigid": 0.0,
+   "alpha": 0.05678103451923468,
+   "beta": 0.8417856366816514,
+   "yield_": 0.012739760783037152,
+   "flow": 0.7174449654019056,
+   "damping": 0.039999999999999994,
+   "friction": 0.3799999999999999,
+   "settle_delay": 0.1447826116771429,
+   "settle_time": 0.2134889930803811,
+   "sleep_speed": 0.06,
+   "sleep_after": 34
+  },
+  "90": {
+   "softness": 0.9,
+   "rigid": 0.0,
+   "alpha": 0.02725479288578075,
+   "beta": 0.9197921916587987,
+   "yield_": 0.007231176477519638,
+   "flow": 0.8074525288370754,
+   "damping": 0.03749999999999999,
+   "friction": 0.3399999999999999,
+   "settle_delay": 0.18056242800387431,
+   "settle_time": 0.23149050576741506,
+   "sleep_speed": 0.06,
+   "sleep_after": 39
+  },
+  "100": {
+   "softness": 1.0,
+   "rigid": 0.0,
+   "alpha": 0.011999999999999999,
+   "beta": 1.0,
+   "yield_": 0.004000000000000002,
+   "flow": 0.9,
+   "damping": 0.034999999999999996,
+   "friction": 0.29999999999999993,
+   "settle_delay": 0.22,
+   "settle_time": 0.25,
+   "sleep_speed": 0.06,
+   "sleep_after": 44
+  }
+ },
+ "video": {
+  "codec": "h264",
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "duration_s": 19.13,
+  "ok_format": true,
+  "hook_diff_f0_f5": 5.03,
+  "hook_ok": true,
+  "loop_mae_first_last": 1.6,
+  "loop_similarity": 0.9937,
+  "typical_frame_to_frame_mae": 1.29,
+  "text_in_safe_zone": false
+ },
+ "text_issues": []
+}
