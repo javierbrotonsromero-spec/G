@@ -339,9 +339,12 @@ class MoonPlateStage(PlateStage):
             return np.maximum(d, -cut)
         return [f]
 
+    def _c0(self):
+        return -self.bc / max(self.bo, 1e-6) * self.rh * 0.45
+
     def outline(self, off, m=240):
         """points of the moon outline grown by `off`, star-shaped around the side opposite the bite"""
-        c0 = -self.bc / max(self.bo, 1e-6) * self.rh * 0.45
+        c0 = self._c0()
         th = np.linspace(0, 2 * math.pi, m, endpoint=False)
         D = np.stack([np.cos(th), np.sin(th)], 1)
         lo, hi = np.zeros(m), np.full(m, 3.0)
@@ -490,7 +493,30 @@ class BladePlateStage(PlateStage):
             self.rotor.rotation_euler = (0, 0, self.angle(t))
 
 
-STAGES = {"plate": PlateStage, "moonplate": MoonPlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
+class KeyholePlateStage(MoonPlateStage):
+    """PlateStage whose hole is a keyhole: a round head of radius `hole` centred `head_off`
+    along +y, joined to a slot that widens from `slot_top` to `slot_bot` and reaches `slot_len`
+    below the centre. Rotated by `key_rot` degrees."""
+
+    def __init__(self, head_off=0.12, slot_top=0.22, slot_bot=0.36, slot_len=0.4, key_rot=0.0, **kw):
+        super().__init__(**kw)
+        self.ho = head_off
+        a = math.radians(key_rot)
+        self.R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        self.trap = np.array([[-slot_top / 2, head_off], [-slot_bot / 2, -slot_len],
+                              [slot_bot / 2, -slot_len], [slot_top / 2, head_off]])
+
+    def d2(self, Q):
+        q = Q @ self.R          # rotate into the keyhole frame
+        a = np.hypot(q[:, 0], q[:, 1] - self.ho) - self.rh
+        return np.minimum(a, sd_poly2(q, self.trap))
+
+    def _c0(self):
+        return self.R @ np.array([0.0, self.ho - 0.5 * self.rh])
+
+
+STAGES = {"plate": PlateStage, "moonplate": MoonPlateStage,
+    "keyholeplate": KeyholePlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
