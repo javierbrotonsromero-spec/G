@@ -25,5 +25,5 @@ meta:
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "At what percentage did it come out as a keyhole for you?"
-render: {render_scale: 1.0, samples: 28, adaptive_threshold: 0.03}
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}   # faster: ~2 shorts/day
 music: {enabled: true, level: 0.14, bpm: 72}
