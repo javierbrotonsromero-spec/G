@@ -4,8 +4,8 @@ name: gold_ball_moon
 series: Gold Ball vs 10 Textures
 number: 28
 seed: 28
-stage: {type: moonplate, zc: 1.0, T: 0.2, A: 0.8, sides: 8, rot: 22.5, hole: 0.36, sink: 0.44, bite: 0.28, bite_off: 0.36, bite_rot: 0.0}
-softness_scale: 0.55   # 0-60 % stay stuck in the hole, 70-100 % squeeze through
+stage: {type: moonplate, zc: 1.0, T: 0.2, A: 0.8, sides: 8, rot: 22.5, hole: 0.42, sink: 0.50, bite: 0.30, bite_off: 0.42, bite_rot: 0.0}
+softness_scale: 0.8
 object: {type: ball, radius: 0.47}
 levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5}   # steps: per-level durations (fast cuts)
