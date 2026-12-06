@@ -226,10 +226,11 @@ class PlateStage(Stage):
     floor = None
 
     def __init__(self, zc=1.0, T=0.22, A=0.95, sides=6, rot=30.0, hole=0.26, sink=0.38,
-                 sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0):
+                 sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0, lobe_shape="flower"):
         self.zc, self.T, self.A, self.n, self.rot = zc, T, A, sides, rot
         # lobes > 0: flower-shaped hole, radius scaled by 1 + lobe_amp*cos(lobes*(theta - lobe_rot))
         self.lobes, self.lamp, self.lrot = lobes, lobe_amp, math.radians(lobe_rot)
+        self.lshape = lobe_shape  # "flower" (cosine petals) or "star" (straight-edged points)
         self.rh, self.rs, self.ds, self.bev = hole, sink, sink_depth, bevel
         self.top = zc + T / 2
 
@@ -243,6 +244,9 @@ class PlateStage(Stage):
     def _scale(self, th):
         if not self.lobes:
             return 1.0
+        if self.lshape == "star":
+            u = np.mod(self.lobes * (th - self.lrot) / (2 * math.pi), 1.0)
+            return 1.0 + self.lamp * (1.0 - 4.0 * np.abs(u - np.round(u)))
         return 1.0 + self.lamp * np.cos(self.lobes * (th - self.lrot))
 
     def sdfs(self):

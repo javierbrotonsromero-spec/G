@@ -1,0 +1,29 @@
+# #28: gold ball falls onto a floating octagonal concrete plate with a five-point star hole smaller than the ball
+# (shorts.py soft-body solver): hard levels rest on the star, soft ones squeeze through and come out star-shaped.
+name: gold_ball_star
+series: Gold Ball vs 10 Textures
+number: 28
+seed: 28
+stage: {type: plate, zc: 1.0, T: 0.2, A: 0.8, sides: 8, rot: 22.5, hole: 0.28, sink: 0.38, lobes: 5, lobe_amp: 0.3, lobe_rot: 90.0, lobe_shape: star}
+softness_scale: 0.55   # 0-60 % stay stuck in the hole, 70-100 % squeeze through
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5}   # steps: per-level durations (fast cuts)
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true    # falls straight down, never sideways
+camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}   # close, seen a bit from above
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete_hq: {set: concrete_floor_worn_001, texture_scale: 0.9, brightness: 0.88, normal_strength: 1.3, ao_strength: 1.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr}
+text:
+  question: "Which one squeezes through the star?"
+meta:
+  description: "A heavy gold ball drops onto a floating octagonal concrete plate with a five-point star cut right through the middle, and the star is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the star, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into the five points, and the softest levels turn into a squishy gold jelly that gets squeezed through the star like dough through a cookie cutter and comes out the other side shaped like a star before it drops out of the frame. Same ball, same drop height and same star every time, so the only thing that changes is how soft the gold is. Watch the moment it comes out as a star, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "At what percentage did it come out as a star for you?"
+render: {render_scale: 1.0, samples: 28, adaptive_threshold: 0.03}
+music: {enabled: true, level: 0.14, bpm: 72}
