@@ -4,7 +4,7 @@ name: gold_ball_keyhole
 series: Gold Ball vs 10 Textures
 number: 29
 seed: 29
-stage: {type: keyholeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 4, rot: 45, hole: 0.27, sink: 0.50, head_off: 0.13, slot_top: 0.2, slot_bot: 0.34, slot_len: 0.4, key_rot: 0.0}
+stage: {type: keyholeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 4, rot: 45, hole: 0.36, sink: 0.50, head_off: 0.13, slot_top: 0.30, slot_bot: 0.44, slot_len: 0.42, key_rot: 0.0}
 softness_scale: 0.8
 object: {type: ball, radius: 0.47}
 levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
