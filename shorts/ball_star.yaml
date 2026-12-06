@@ -16,7 +16,7 @@ physics:
   straight: true    # falls straight down, never sideways
 camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}   # close, seen a bit from above
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
-concrete_hq: {set: concrete_floor_worn_001, texture_scale: 0.9, brightness: 0.88, normal_strength: 1.3, ao_strength: 1.0}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}   # dark grey procedural concrete like #21
 lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr}
 text:
   question: "Which one squeezes through the star?"
