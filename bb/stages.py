@@ -308,6 +308,98 @@ class PlateStage(Stage):
             _capsule(g, f"Trim{i}", a, b, 0.012, mats["trim"])
 
 
+class MoonPlateStage(PlateStage):
+    """PlateStage whose hole is a moon: a disc of radius `hole` with a round bite
+    (radius `bite`, centre `bite_off` from the middle, direction `bite_rot` deg)
+    taken out of one side, so roughly three quarters of the disc stays open.
+    The countersink follows the same outline (exact 2-D SDF offset)."""
+
+    def __init__(self, bite=0.3, bite_off=0.42, bite_rot=0.0, **kw):
+        super().__init__(**kw)
+        self.rb, self.bo, self.brot = bite, bite_off, math.radians(bite_rot)
+        self.bc = np.array([bite_off * math.cos(self.brot), bite_off * math.sin(self.brot)])
+
+    def d2(self, Q):
+        """signed 2-D distance to the moon outline (negative inside the hole)"""
+        a = np.hypot(Q[:, 0], Q[:, 1]) - self.rh
+        b = self.rb - np.hypot(Q[:, 0] - self.bc[0], Q[:, 1] - self.bc[1])
+        return np.maximum(a, b)
+
+    def sdfs(self):
+        V = self._poly()
+        zc, T, top = self.zc, self.T, self.top
+        k = (self.rs - self.rh) / self.ds
+
+        def f(P):
+            dxy = sd_poly2(P[:, :2], V) + self.bev
+            dz = np.abs(P[:, 2] - zc) - T / 2 + self.bev
+            q = np.stack([np.maximum(dxy, 0), np.maximum(dz, 0)], 1)
+            d = np.linalg.norm(q, axis=1) + np.minimum(np.maximum(dxy, dz), 0) - self.bev
+            cut = (self.d2(P[:, :2]) - k * np.maximum(0.0, P[:, 2] - (top - self.ds))) / math.sqrt(1 + k * k)
+            return np.maximum(d, -cut)
+        return [f]
+
+    def outline(self, off, m=240):
+        """points of the moon outline grown by `off`, star-shaped around the side opposite the bite"""
+        c0 = -self.bc / max(self.bo, 1e-6) * self.rh * 0.45
+        th = np.linspace(0, 2 * math.pi, m, endpoint=False)
+        D = np.stack([np.cos(th), np.sin(th)], 1)
+        lo, hi = np.zeros(m), np.full(m, 3.0)
+        for _ in range(50):
+            mid = (lo + hi) / 2
+            inside = self.d2(c0 + D * mid[:, None]) < off
+            lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
+        return c0, c0 + D * lo[:, None]
+
+    def build(self, g, mats):
+        import bpy
+        V = self._poly()
+        n, z0, z1 = self.n, self.zc - self.T / 2, self.top
+        verts = [(x, y, z0) for x, y in V] + [(x, y, z1) for x, y in V]
+        faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        body = g.mesh_object("Plate", verts, faces, mats["concrete"], smooth=False)
+        k = (self.rs - self.rh) / self.ds
+        m = 240
+        rings = [(0.0, z0 - 0.2), (0.0, z1 - self.ds), (self.rs - self.rh, z1),
+                 (self.rs - self.rh + k * 0.2, z1 + 0.2)]
+        c0 = None
+        cv = []
+        for off, z in rings:
+            c0, pts = self.outline(off, m)
+            cv += [(x, y, z) for x, y in pts]
+        cv = [(c0[0], c0[1], z0 - 0.2)] + cv + [(c0[0], c0[1], z1 + 0.2)]
+        L = len(rings)
+        cf = [(0, 1 + (j + 1) % m, 1 + j) for j in range(m)]
+        for r in range(L - 1):
+            a, b = 1 + r * m, 1 + (r + 1) * m
+            cf += [(a + j, a + (j + 1) % m, b + (j + 1) % m, b + j) for j in range(m)]
+        top = len(cv) - 1
+        a = 1 + (L - 1) * m
+        cf += [(a + j, a + (j + 1) % m, top) for j in range(m)]
+        cut = g.mesh_object("Cutter", cv, cf, smooth=False)
+        boo = body.modifiers.new("hole", "BOOLEAN")
+        boo.operation = "DIFFERENCE"
+        boo.object = cut
+        bev = body.modifiers.new("bev", "BEVEL")
+        bev.width = self.bev
+        bev.segments = 3
+        bev.limit_method = "ANGLE"
+        g.bake(body)
+        bpy.data.objects.remove(cut)
+        _smooth_by_angle(body)
+        _, rim = self.outline(self.rs - self.rh + 0.004, 160)
+        for i in range(len(rim)):
+            a = np.array([*rim[i], z1 - 0.004])
+            b = np.array([*rim[(i + 1) % len(rim)], z1 - 0.004])
+            _capsule(g, f"HoleRim{i}", a, b, 0.011, mats["trim"], seg=12, rings=3)
+        Vi = V * (1 - 0.035 / self.A)
+        for i in range(n):
+            a = np.array([*Vi[i], z1 + 0.002])
+            b = np.array([*Vi[(i + 1) % n], z1 + 0.002])
+            _capsule(g, f"Trim{i}", a, b, 0.012, mats["trim"])
+
+
 class BladePlateStage(PlateStage):
     """PlateStage with steel blades spinning flat inside the hole, just under the
     countersink: hard levels rest on the spinning blades, soft ones get pressed
@@ -398,7 +490,7 @@ class BladePlateStage(PlateStage):
             self.rotor.rotation_euler = (0, 0, self.angle(t))
 
 
-STAGES = {"plate": PlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
+STAGES = {"plate": PlateStage, "moonplate": MoonPlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
