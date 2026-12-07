@@ -171,7 +171,8 @@ def simulate_level(cfg, li, pct, work, log=print):
         vol.append(body.surface_volume())
         body.impact = 0.0
         for k in range(sub):
-            body.step(dt, world, (f * sub + k) * dt, iters=tm["iters"] + int(round(2 * pct / 100)))
+            body.step(dt, world, (f * sub + k) * dt, iters=tm["iters"] + int(round(2 * pct / 100)),
+                      gravity=-9.81 * float(cfg.get("physics", {}).get("gravity_scale", 1.0)))
             if ph.get("straight"):
                 # falls straight down: no sideways drift of the body as a whole
                 body.v[:, :2] -= body.v[:, :2].mean(0)
