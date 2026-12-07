@@ -1,0 +1,30 @@
+# #30: gold ball falls onto a floating dodecagon concrete plate with a puzzle-piece hole smaller than the ball
+# (shorts.py soft-body solver): hard levels rest on the puzzle piece, soft ones squeeze through and come out puzzle-piece-shaped.
+name: gold_ball_puzzle
+series: Gold Ball vs 10 Textures
+number: 30
+seed: 30
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 12, rot: 15, hole: 0.4, sink: 0.50, scale: 1.0, shape_rot: 0.0,
+  parts: [{poly: [[-0.32, -0.32], [0.32, -0.32], [0.32, 0.32], [-0.32, 0.32]]}, {c: [0.0, 0.41], r: 0.13}, {c: [0.41, 0.0], r: 0.13}, {c: [0.0, -0.36], r: 0.12, op: sub}, {c: [-0.36, 0.0], r: 0.12, op: sub}]}
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [0.8, 0.8, 0.8, 2.4, 1.7, 1.7, 1.75, 1.65, 1.75, 2.0]}   # steps: per-level durations (fast cuts)
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true    # falls straight down, never sideways
+camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}   # close, seen a bit from above
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}   # dark grey procedural concrete like #21
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr}
+text:
+  question: "Which one squeezes through the puzzle piece?"
+meta:
+  description: "A heavy gold ball drops onto a floating twelve-sided concrete plate with a jigsaw puzzle piece cut right through the middle, knobs and notches included, and the puzzle piece is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the puzzle piece, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into the square corners and the little round knobs, and the softest levels turn into a squishy gold jelly that gets pressed through like dough through a cookie cutter and comes out the other side shaped like a puzzle piece before it drops out of the frame. Same ball, same drop height and same puzzle piece every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through the knobs, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "At what percentage did it come out as a puzzle piece for you?"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}   # faster: ~2 shorts/day
+music: {enabled: true, level: 0.14, bpm: 72}

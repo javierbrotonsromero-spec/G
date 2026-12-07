@@ -515,8 +515,42 @@ class KeyholePlateStage(MoonPlateStage):
         return self.R @ np.array([0.0, self.ho - 0.5 * self.rh])
 
 
+class ShapePlateStage(MoonPlateStage):
+    """PlateStage whose hole is built from 2-D parts, applied in order:
+    {c: [x, y], r: R, op: add|sub} discs and {poly: [[x, y], ...], op: add|sub} polygons,
+    all multiplied by `scale` and rotated by `shape_rot` degrees. `centre` must see the
+    whole outline (star-shaped hole)."""
+
+    def __init__(self, parts=(), scale=1.0, shape_rot=0.0, centre=(0.0, 0.0), **kw):
+        super().__init__(**kw)
+        a = math.radians(shape_rot)
+        self.R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        self.parts = [dict(p) for p in parts]
+        self.sc = scale
+        self.cen = np.array(centre, float) * scale
+
+    def d2(self, Q):
+        q = (Q @ self.R) / self.sc
+        d = None
+        for p in self.parts:
+            if "poly" in p:
+                e = sd_poly2(q, np.array(p["poly"], float))
+            else:
+                e = np.hypot(q[:, 0] - p["c"][0], q[:, 1] - p["c"][1]) - p["r"]
+            if d is None:
+                d = e
+            elif p.get("op", "add") == "sub":
+                d = np.maximum(d, -e)
+            else:
+                d = np.minimum(d, e)
+        return d * self.sc
+
+    def _c0(self):
+        return self.R @ self.cen
+
+
 STAGES = {"plate": PlateStage, "moonplate": MoonPlateStage,
-    "keyholeplate": KeyholePlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
+    "keyholeplate": KeyholePlateStage, "shapeplate": ShapePlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 
 # =========================================================== objects
