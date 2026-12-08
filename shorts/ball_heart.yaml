@@ -1,10 +1,10 @@
-# #31: gold ball falls onto a floating pentagon concrete plate with a small heart-shaped hole smaller than the ball
+# #31: gold ball falls onto a floating pentagon concrete plate with a heart-shaped hole smaller than the ball smaller than the ball
 # (shorts.py soft-body solver): hard levels rest on the heart, soft ones squeeze through and come out heart-shaped.
 name: gold_ball_heart
 series: Gold Ball vs 10 Textures
 number: 31
 seed: 31
-stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 5, rot: 90, hole: 0.3, sink: 0.42, scale: 1.0, shape_rot: 0.0, centre: [0.0, -0.05],
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 5, rot: 90, hole: 0.3, sink: 0.42, scale: 1.5, shape_rot: 0.0, centre: [0.0, -0.05],
   parts: [{poly: [[-0.285, 0.04], [0.0, -0.33], [0.285, 0.04]]}, {c: [-0.14, 0.08], r: 0.165}, {c: [0.14, 0.08], r: 0.165}]}
 softness_scale: 0.8
 object: {type: ball, radius: 0.47}
@@ -22,7 +22,7 @@ lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_sm
 text:
   question: "Which one squeezes through the heart?"
 meta:
-  description: "A heavy gold ball drops onto a floating pentagon-shaped concrete plate with a tiny heart cut right through the middle, and the heart is way smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the heart, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the little heart and push into both round lobes and the sharp point, and only the softest levels turn into a gold jelly soft enough to get squeezed through like dough through a cookie cutter and come out the other side shaped like a heart before dropping out of the frame. Same ball, same drop height and same heart every time, so the only thing that changes is how soft the gold is. Watch the moment it comes out as a heart, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  description: "A heavy gold ball drops onto a floating pentagon-shaped concrete plate with a small heart cut right through the middle, and the heart is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the heart, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the little heart and push into both round lobes and the sharp point, and the softest levels turn into a squishy gold jelly that gets squeezed through like dough through a cookie cutter and come out the other side shaped like a heart before dropping out of the frame. Same ball, same drop height and same heart every time, so the only thing that changes is how soft the gold is. Watch the moment it comes out as a heart, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "At what percentage did it come out as a heart for you?"
