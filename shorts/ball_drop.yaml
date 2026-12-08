@@ -4,7 +4,7 @@ name: gold_ball_drop
 series: Gold Ball vs 10 Textures
 number: 33
 seed: 33
-stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 9, rot: 90, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.0, shape_rot: 0.0, centre: [0.0, -0.05],
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 9, rot: 90, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.08, shape_rot: 0.0, centre: [0.0, -0.05],
   parts: [{c: [0.0, -0.06], r: 0.37}, {poly: [[-0.34, 0.08], [0.0, 0.44], [0.34, 0.08]]}]}   # sink = hole: straight walls, no countersink border
 softness_scale: 0.8
 object: {type: ball, radius: 0.47}
