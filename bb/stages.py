@@ -314,8 +314,9 @@ class MoonPlateStage(PlateStage):
     taken out of one side, so roughly three quarters of the disc stays open.
     The countersink follows the same outline (exact 2-D SDF offset)."""
 
-    def __init__(self, bite=0.3, bite_off=0.42, bite_rot=0.0, **kw):
+    def __init__(self, bite=0.3, bite_off=0.42, bite_rot=0.0, hole_rim=True, **kw):
         super().__init__(**kw)
+        self.hole_rim = hole_rim
         self.rb, self.bo, self.brot = bite, bite_off, math.radians(bite_rot)
         self.bc = np.array([bite_off * math.cos(self.brot), bite_off * math.sin(self.brot)])
 
@@ -391,11 +392,12 @@ class MoonPlateStage(PlateStage):
         g.bake(body)
         bpy.data.objects.remove(cut)
         _smooth_by_angle(body)
-        _, rim = self.outline(self.rs - self.rh + 0.004, 160)
-        for i in range(len(rim)):
-            a = np.array([*rim[i], z1 - 0.004])
-            b = np.array([*rim[(i + 1) % len(rim)], z1 - 0.004])
-            _capsule(g, f"HoleRim{i}", a, b, 0.011, mats["trim"], seg=12, rings=3)
+        if self.hole_rim:
+            _, rim = self.outline(self.rs - self.rh + 0.004, 160)
+            for i in range(len(rim)):
+                a = np.array([*rim[i], z1 - 0.004])
+                b = np.array([*rim[(i + 1) % len(rim)], z1 - 0.004])
+                _capsule(g, f"HoleRim{i}", a, b, 0.011, mats["trim"], seg=12, rings=3)
         Vi = V * (1 - 0.035 / self.A)
         for i in range(n):
             a = np.array([*Vi[i], z1 + 0.002])
