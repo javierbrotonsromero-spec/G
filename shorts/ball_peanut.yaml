@@ -4,7 +4,7 @@ name: gold_ball_peanut
 series: Gold Ball vs 10 Textures
 number: 36
 seed: 36
-stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 6, rot: 0, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.3, shape_rot: 0.0, centre: [0.0, 0.0],
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 6, rot: 0, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.45, shape_rot: 0.0, centre: [0.0, 0.0],
   parts: [{c: [-0.2, 0.0], r: 0.28}, {c: [0.2, 0.0], r: 0.28}]}   # sink = hole: straight walls, no countersink border
 softness_scale: 0.8
 object: {type: ball, radius: 0.47}
