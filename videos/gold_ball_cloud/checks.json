@@ -239,13 +239,13 @@
   "width": 1080,
   "height": 1920,
   "fps": "30/1",
-  "duration_s": 14.77,
+  "duration_s": 14.07,
   "ok_format": false,
   "hook_diff_f0_f5": 14.74,
   "hook_ok": true,
   "loop_mae_first_last": 7.41,
-  "loop_similarity": 0.971,
-  "typical_frame_to_frame_mae": 2.83,
+  "loop_similarity": 0.9709,
+  "typical_frame_to_frame_mae": 2.96,
   "text_in_safe_zone": true
  },
  "text_issues": []
