@@ -1,0 +1,29 @@
+# #39: gold ball vs a Christmas-tree hole smaller than the ball on a round concrete slab; soft levels melt through and come out tree-shaped.
+name: gold_xmas_tree
+series: Gold Ball vs 10 Textures
+number: 39
+seed: 39
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 48, rot: 0, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.35, shape_rot: 0.0, centre: [0.0, -0.08], parts: [{poly: [[0.0, 0.45], [0.24, 0.16], [0.16, 0.16], [0.34, -0.1], [0.24, -0.1], [0.42, -0.32], [0.1, -0.32], [0.1, -0.45], [-0.1, -0.45], [-0.1, -0.32], [-0.42, -0.32], [-0.24, -0.1], [-0.34, -0.1], [-0.16, 0.16], [-0.24, 0.16]]}]}
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [1.4, 1.03, 1.4, 1.5, 1.7, 1.53, 1.0, 1.0, 1.0, 1.3]}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true
+camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#EFE6D6"}
+text:
+  question: "Which one squeezes through the Christmas tree?"
+meta:
+  title: "Can Soft Gold Squeeze Through a Christmas Tree?"
+  description: "A gold ball gets softer every level until it melts into the shape of a Christmas tree. Which level did you think would finally make it?"
+  hashtags: "#satisfying #gold #christmas"
+  max_hashtags: 3
+  pinned_comment: "Which level did you think would make it? 👇"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
+music: {enabled: true, level: 0.14, bpm: 72}
