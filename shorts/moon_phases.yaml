@@ -29,7 +29,7 @@ physics:
 camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
-lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#1E2436"}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#E4E6EC"}
 text:
   question: "Which moon phase can it squeeze through?"
   level_labels: ["Full Moon", "Gibbous", "Waning Gibbous", "Last Quarter", "Crescent", "Waning Crescent", "Thin Crescent", "Fingernail Moon", "Sliver Moon", "New Moon"]
