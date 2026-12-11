@@ -21,9 +21,9 @@ text:
   question: "Which one squeezes through the Christmas tree?"
 meta:
   title: "Can Soft Gold Squeeze Through a Christmas Tree?"
-  description: "A gold ball gets softer every level until it melts into the shape of a Christmas tree. Which level did you think would finally make it?"
-  hashtags: "#satisfying #gold #christmas"
-  max_hashtags: 3
+  description: "A heavy gold ball drops onto a floating round concrete slab with a Christmas tree cut right through the middle, and the tree is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the tree, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into the pointy branches, and the softest levels turn into a squishy gold jelly that gets squeezed through the tree like dough through a cookie cutter and comes out the other side shaped like a Christmas tree before it drops out of the frame. Same ball, same drop height and same tree every time, so the only thing that changes is how soft the gold is. Watch the moment it comes out as a tree, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #christmas"
+  max_hashtags: 6
   pinned_comment: "Which level did you think would make it? 👇"
 render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
 music: {enabled: true, level: 0.14, bpm: 72}
