@@ -74,6 +74,17 @@ def load_cfg(path, sets):
     return cfg
 
 
+def level_cfg(cfg, li):
+    """cfg for one level: `level_overrides[li]` (e.g. a different hole per level) merged in"""
+    ov = cfg.get("level_overrides")
+    return deep_merge(cfg, ov[li]) if ov else cfg
+
+
+def pct_eff(cfg, li):
+    """softness actually simulated for level li (`fixed_pct` keeps it constant)"""
+    return cfg.get("fixed_pct") or cfg["levels"][li]
+
+
 def make(cfg):
     st = cfg["stage"].copy()
     ob = cfg["object"].copy()
@@ -106,7 +117,9 @@ def rot(yaw, tilt):
 
 
 def simulate_level(cfg, li, pct, work, log=print):
-    path = os.path.join(work, f"sim_{pct:03d}_{sim_key(cfg, pct)}.npz")
+    cfg = level_cfg(cfg, li)
+    path = os.path.join(work, f"sim_{li:02d}_{pct:03d}_{sim_key(cfg, pct)}.npz" if cfg.get("level_overrides")
+                        else f"sim_{pct:03d}_{sim_key(cfg, pct)}.npz")
     if os.path.exists(path):
         return dict(np.load(path))
     tm = cfg["timing"]
@@ -261,7 +274,20 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         else G.concrete(cfg["concrete"])
     mats = {"gold": G.gold(cfg["gold"]), "concrete": conc,
             "trim": G.trim(cfg["gold"])}
-    stage.build(G, mats)
+    if cfg.get("level_overrides"):
+        # one stage per level; only the current level's stage is rendered
+        stages, groups, worlds = [], [], []
+        for li in range(len(cfg["levels"])):
+            before = set(bpy.data.objects)
+            st_li, _ = make(level_cfg(cfg, li))
+            st_li.build(G, mats)
+            stages.append(st_li)
+            groups.append([o for o in bpy.data.objects if o not in before])
+            worlds.append(st_li.world())
+        stage = stages[0]
+    else:
+        stage.build(G, mats)
+        groups = None
     s0 = sims[0]
     tris = s0["tris"]
     nv = s0["render"].shape[1]
@@ -298,12 +324,21 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             for kp in fc.keyframe_points:
                 kp.interpolation = "CONSTANT" if _is_cut(tl, int(kp.co[0])) else "LINEAR"
 
-    world = stage.world()
+    if groups is None:
+        worlds = [stage.world()] * len(cfg["levels"])
+
+    def show_level(li):
+        if groups is None:
+            return
+        for gi, g in enumerate(groups):
+            for o in g:
+                o.hide_render = o.hide_viewport = gi != li
     smoother = SurfaceCleanup(tris, nv)
 
     def set_mesh(li, k):
         X = sims[li]["render"][k].astype(np.float64)
-        X = smoother(X, world, int(cfg["render"].get("cleanup", 10) + 34 * (cfg["levels"][li] / 100) ** 1.5), k / fps)
+        show_level(li)
+        X = smoother(X, worlds[li], int(cfg["render"].get("cleanup", 10) + 34 * (pct_eff(cfg, li) / 100) ** 1.5), k / fps)
         X = X - X.mean(0)
         me.vertices.foreach_set("co", X.ravel())
         me.update()
@@ -392,7 +427,8 @@ def _is_cut(tl, f):
 # ====================================================================== post
 def labels_for(cfg, tl):
     t = cfg["text"]
-    return [(t["label"].format(pct=cfg["levels"][li]), t["question"] if li == 0 else "")
+    ll = t.get("level_labels")
+    return [(ll[li] if ll else t["label"].format(pct=cfg["levels"][li]), t["question"] if li == 0 else "")
             for li, k in tl]
 
 
@@ -449,7 +485,7 @@ def synth_audio(cfg, sims, tl, path, sr=44100):
         amp = float(sims[li]["impacts"][k])
         if amp < 0.8:
             continue
-        s = cfg["levels"][li] / 100
+        s = pct_eff(cfg, li) / 100
         a = min(1.0, amp / 5.0)
         t = np.arange(int(0.45 * sr)) / sr
         hard = sum(np.sin(2 * np.pi * fr * t) * np.exp(-t * dc) * w
@@ -606,7 +642,7 @@ def text_checks(meta, max_tags=3):
         issues.append("title: palabra en mayúsculas")
     if not meta["description"].rstrip().endswith("?"):
         issues.append("description: no termina en pregunta")
-    if not meta["pinned_comment"].rstrip().endswith("?"):
+    if not meta["pinned_comment"].rstrip().rstrip("👇 ").endswith("?"):
         issues.append("pinned_comment: no es pregunta")
     tags = meta["hashtags"].split()
     if not 2 <= len(tags) <= max_tags:
@@ -620,7 +656,7 @@ def text_checks(meta, max_tags=3):
 
 def write_txt(cfg, path):
     m = cfg["meta"]
-    meta = {"title": f"{cfg['series']} #{cfg['number']}", "description": m["description"],
+    meta = {"title": m.get("title") or f"{cfg['series']} #{cfg['number']}", "description": m["description"],
             "hashtags": m["hashtags"], "pinned_comment": m["pinned_comment"]}
     with open(path, "w") as fh:
         fh.write(f"TITLE:\n{meta['title']}\n\nDESCRIPTION:\n{meta['description']}\n{meta['hashtags']}\n\n"
@@ -644,7 +680,7 @@ def main():
     print(f"== {cfg['name']}: simulating {len(cfg['levels'])} levels")
     sims = []
     for li, pct in enumerate(cfg["levels"]):
-        sims.append(simulate_level(cfg, li, pct, work))
+        sims.append(simulate_level(cfg, li, pct_eff(cfg, li), work))
     rep = {"sim": sim_report(cfg, sims), "frame0_object_coverage": round(object_coverage(cfg, sims), 3),
            "params": {p: softness_params(p / 100) for p in cfg["levels"]}}
     if args.sim_only:
