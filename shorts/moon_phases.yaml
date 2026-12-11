@@ -7,15 +7,15 @@ seed: 38
 stage: {type: moonplate, zc: 1.0, T: 0.2, A: 0.8, sides: 8, rot: 22.5, hole: 0.42, sink: 0.50, bite: 0.42, bite_off: 1.5, bite_rot: 0.0}
 level_overrides:   # bite_off = width of the lit part; smaller -> thinner crescent
   - {stage: {bite_off: 1.5}}
-  - {stage: {bite_off: 0.70}}
-  - {stage: {bite_off: 0.58}}
-  - {stage: {bite_off: 0.48}}
-  - {stage: {bite_off: 0.40}}
-  - {stage: {bite_off: 0.33}}
-  - {stage: {bite_off: 0.27}}
-  - {stage: {bite_off: 0.21}}
-  - {stage: {bite_off: 0.16}}
-  - {stage: {bite_off: 0.11}}
+  - {stage: {bite_off: 0.84}}
+  - {stage: {bite_off: 0.78}}
+  - {stage: {bite_off: 0.72}}
+  - {stage: {bite_off: 0.66}}
+  - {stage: {bite_off: 0.6}}
+  - {stage: {bite_off: 0.5}}
+  - {stage: {bite_off: 0.4}}
+  - {stage: {bite_off: 0.28}}
+  - {stage: {bite_off: 0.15}}
 fixed_pct: 50
 softness_scale: 0.8
 object: {type: ball, radius: 0.47}
