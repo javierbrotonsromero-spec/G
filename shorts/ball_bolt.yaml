@@ -1,0 +1,30 @@
+# #37: gold ball falls onto a floating six-sided concrete plate with a clean straight-walled lightning-bolt hole smaller than the ball
+# (shorts.py soft-body solver): hard levels rest on the bolt, soft ones zigzag through it and come out bent like lightning.
+name: gold_ball_bolt
+series: Gold Ball vs 10 Textures
+number: 37
+seed: 37
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 0.92, sides: 6, rot: 0, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.3, shape_rot: 0.0, centre: [0.0, 0.0],
+  parts: [{poly: [[-0.12, 0.44], [-0.4, -0.02], [-0.06, -0.02], [-0.22, -0.44], [0.12, -0.44], [0.4, 0.06], [0.06, 0.06], [0.26, 0.44]]}, {c: [0.0, 0.02], r: 0.28}]}   # sink = hole: straight walls, no countersink border
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 1.1]}   # steps: per-level durations (fast cuts)
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true    # falls straight down, never sideways
+camera: {focal_length: 80, location: [0.0, -4.2, 3.4], target: [0.0, 0.0, 0.85]}   # close, seen a bit from above
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}   # dark grey procedural concrete like #21
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr}
+text:
+  question: "Which one squeezes through the lightning bolt?"
+meta:
+  description: "A heavy gold ball drops onto a floating six-sided concrete plate with a lightning bolt cut cleanly straight through the middle: a sharp zigzag that is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the bolt, rocks for a second and stays stuck on top because it simply does not fit. As the softness goes up, the gold sinks into the zigzag and the sharp corners bend it from side to side, so the soft levels squeeze through in a crooked golden flash and drop out the bottom shaped like lightning. Same ball, same drop height and same hole every time, so the only thing that changes is how soft the gold is. Watch the gold fold around the corners of the bolt right before it slips through, it is oddly satisfying every time. At which softness did the golden lightning look the best to you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "Which level made the best golden lightning?"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}   # faster: ~2 shorts/day
+music: {enabled: true, level: 0.14, bpm: 72}
