@@ -1,0 +1,29 @@
+# #42: gold ball vs a six-arm snowflake hole smaller than the ball, octagon slab, warm Christmas-red background with twinkle lights, high camera from the left.
+name: gold_snowflake
+series: Gold Ball vs 10 Textures
+number: 42
+seed: 42
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 1.1, sides: 8, rot: 22.5, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.6, shape_rot: 0.0, centre: [0.0, 0.0], parts: [{poly: [[-0.12, 0.44], [-0.12, -0.44], [0.12, -0.44], [0.12, 0.44]]}, {poly: [[-0.441, 0.116], [0.321, -0.324], [0.441, -0.116], [-0.321, 0.324]]}, {poly: [[-0.321, -0.324], [0.441, 0.116], [0.321, 0.324], [-0.441, -0.116]]}, {c: [0.0, 0.0], r: 0.26}]}
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [1.0, 1.0, 1.7, 1.63, 1.0, 1.0, 2.27, 1.8, 1.97, 2.57]}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true
+camera: {focal_length: 78, location: [-1.1, -3.0, 4.4], target: [0.0, 0.0, 0.85]}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#5A1820", stars: {strength: 6.0, layers: [[1.8, 0.08], [5.0, 0.05]]}}
+text:
+  question: "Which one squeezes through the snowflake?"
+meta:
+  title: "Will Soft Gold Squeeze Through a Snowflake?"
+  description: "A heavy gold ball drops onto a floating octagon-shaped concrete slab with a six-arm snowflake cut right through the middle, and the snowflake is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the snowflake, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into all six arms, and the softest levels turn into a squishy gold jelly that gets squeezed through like dough through a cookie cutter and drops out the other side into the Christmas lights. Same ball, same drop height and same snowflake every time, so the only thing that changes is how soft the gold is. Watch the moment it fills all six arms, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #christmas"
+  max_hashtags: 6
+  pinned_comment: "Which level did you think would make it? 👇"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
+music: {enabled: true, level: 0.14, bpm: 72}
