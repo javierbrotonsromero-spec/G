@@ -477,6 +477,32 @@ class Studio:
         ramp.color_ramp.elements[1].color = (*[x * li["backdrop_top"] for x in c], 1)
         t.l(mr.outputs["Result"], ramp.inputs["Fac"])
         t.l(ramp.outputs["Color"], b.inputs["Base Color"])
+        st = li.get("stars")
+        if st:  # optional starfield: emissive Voronoi dots on the backdrop
+            em = None
+            for j, (sc, sz) in enumerate(st.get("layers", [[2.5, 0.05], [7.0, 0.035]])):
+                vo = t.n("ShaderNodeTexVoronoi", -400, -300 - 200 * j)
+                vo.inputs["Scale"].default_value = sc
+                t.l(geo.outputs["Position"], vo.inputs["Vector"])
+                r = t.n("ShaderNodeValToRGB", -200, -300 - 200 * j)
+                r.color_ramp.interpolation = "EASE"
+                r.color_ramp.elements[0].position = 0.0
+                r.color_ramp.elements[0].color = (1, 1, 1, 1)
+                r.color_ramp.elements[1].position = sz
+                r.color_ramp.elements[1].color = (0, 0, 0, 1)
+                t.l(vo.outputs["Distance"], r.inputs["Fac"])
+                if em is None:
+                    em = r.outputs["Color"]
+                else:
+                    ad = t.n("ShaderNodeMix", 0, -300 - 200 * j)
+                    ad.data_type = "RGBA"
+                    ad.blend_type = "ADD"
+                    ad.inputs["Factor"].default_value = 1.0
+                    t.l(em, ad.inputs["A"])
+                    t.l(r.outputs["Color"], ad.inputs["B"])
+                    em = ad.outputs["Result"]
+            t.l(em, b.inputs["Emission Color"])
+            b.inputs["Emission Strength"].default_value = st.get("strength", 6.0)
         t.l(b.outputs["BSDF"], out.inputs["Surface"])
         mesh_object("Backdrop", verts, faces, mat)
 
