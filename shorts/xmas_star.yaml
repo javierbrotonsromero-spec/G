@@ -25,5 +25,5 @@ meta:
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #christmas"
   max_hashtags: 6
   pinned_comment: "Which level did you think would make it? 👇"
-render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
+render: {render_scale: 1.0, samples: 8, adaptive_threshold: 0.04}
 music: {enabled: true, level: 0.14, bpm: 72}
