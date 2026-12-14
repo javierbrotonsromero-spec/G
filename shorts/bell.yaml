@@ -1,0 +1,29 @@
+# #44: gold ball vs a Christmas-bell hole (round bell, flared lip, top knob; fully inside the ball outline), hexagon slab, deep Christmas-green background with snow bokeh, camera from the left.
+name: gold_bell
+series: Gold Ball vs 10 Textures
+number: 44
+seed: 44
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 1.1, sides: 6, rot: 30, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.0, shape_rot: 0.0, centre: [0.0, 0.0], parts: [{c: [0.0, 0.03], r: 0.41}, {poly: [[-0.28, -0.36], [0.28, -0.36], [0.33, -0.2], [-0.33, -0.2]]}, {c: [0.0, 0.40], r: 0.06}]}
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [0.8, 0.8, 0.8, 1.6, 1.1, 1.57, 1.0, 1.0, 1.0, 1.33]}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true
+camera: {focal_length: 76, location: [-1.3, -3.3, 3.9], target: [0.0, 0.0, 0.82]}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#1E4A32", stars: {strength: 4.5, layers: [[1.5, 0.10], [4.0, 0.06], [9.0, 0.04]]}}
+text:
+  question: "Which one squeezes through the bell?"
+meta:
+  title: "Can a Gold Ball Squeeze Through a Christmas Bell?"
+  description: "A heavy gold ball drops onto a floating hexagon-shaped concrete slab with a Christmas bell cut right through the middle, flared rim and little knob included, and the bell is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the bell, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into the flared rim, and the softest levels turn into a squishy gold jelly that gets squeezed through like dough through a cookie cutter and drops out the other side into the snowy night. Same ball, same drop height and same bell every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "Which level did you think would make it? 👇"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
+music: {enabled: true, level: 0.14, bpm: 72}
