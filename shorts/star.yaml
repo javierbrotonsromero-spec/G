@@ -13,7 +13,7 @@ physics:
   jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
   friction_scale: 0.05
   straight: true
-camera: {focal_length: 60, location: [1.0, -3.4, 0.35], target: [0.0, 0.0, 0.95]}
+camera: {focal_length: 50, location: [0.8, -2.7, -0.5], target: [0.0, 0.0, 0.75]}
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
 lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#5A1A22", stars: {strength: 4.5, layers: [[1.5, 0.10], [4.0, 0.06], [9.0, 0.04]]}}
