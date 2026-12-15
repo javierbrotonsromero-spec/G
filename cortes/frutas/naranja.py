@@ -45,17 +45,17 @@ def mat_interior():
     nt.links.new(at.outputs["Vector"], vv.inputs[0])
     sc = nodo(nt, "ShaderNodeSeparateColor", (-700, -300)); nt.links.new(vv.outputs["Color"], sc.inputs[0])
     rp = nodo(nt, "ShaderNodeValToRGB", (-500, -300)); e = rp.color_ramp.elements
-    e[0].color = (0.95, 0.30, 0.0, 1); e[1].color = (1.0, 0.55, 0.05, 1)
+    e[0].color = (0.80, 0.14, 0.0, 1); e[1].color = (0.95, 0.30, 0.004, 1)
     nt.links.new(sc.outputs[0], rp.inputs[0])
     ve = nodo(nt, "ShaderNodeTexVoronoi", (-900, -600)); ve.feature = "DISTANCE_TO_EDGE"; ve.inputs["Scale"].default_value = 22
     nt.links.new(at.outputs["Vector"], ve.inputs[0])
     vem = nodo(nt, "ShaderNodeMapRange", (-700, -600)); vem.inputs[1].default_value = 0.0; vem.inputs[2].default_value = 0.12
     nt.links.new(ve.outputs["Distance"], vem.inputs[0])
     cv = nodo(nt, "ShaderNodeMix", (-300, -300)); cv.data_type = "RGBA"
-    nt.links.new(vem.outputs[0], cv.inputs["Factor"]); cv.inputs[6].default_value = (1.0, 0.72, 0.35, 1); nt.links.new(rp.outputs[0], cv.inputs[7])
+    nt.links.new(vem.outputs[0], cv.inputs["Factor"]); cv.inputs[6].default_value = (0.98, 0.50, 0.12, 1); nt.links.new(rp.outputs[0], cv.inputs[7])
     # membranas y centro blanco
     cm = nodo(nt, "ShaderNodeMix", (-100, -300)); cm.data_type = "RGBA"
-    nt.links.new(memb.outputs[0], cm.inputs["Factor"]); cm.inputs[6].default_value = (1.0, 0.86, 0.62, 1); nt.links.new(cv.outputs[2], cm.inputs[7])
+    nt.links.new(memb.outputs[0], cm.inputs["Factor"]); cm.inputs[6].default_value = (1.0, 0.80, 0.55, 1); nt.links.new(cv.outputs[2], cm.inputs[7])
     cen = nodo(nt, "ShaderNodeMapRange", (-300, 200)); cen.inputs[1].default_value = 0.06; cen.inputs[2].default_value = 0.1
     nt.links.new(d.outputs[0], cen.inputs[0])
     cc = nodo(nt, "ShaderNodeMix", (100, -200)); cc.data_type = "RGBA"
