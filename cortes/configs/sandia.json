@@ -1,0 +1,15 @@
+{
+  "nombre": "sandia",
+  "fruta": "sandia",
+  "titulo": "Giant Watermelon",
+  "emoji": "🍉",
+  "cortes": 36,
+  "seed": 4,
+  "fps": 30,
+  "render_scale": 67,
+  "samples": 14,
+  "cam": [2.6, -4.6, 4.6],
+  "target": [0.45, 0, 0.75],
+  "separacion": 0.115,
+  "color_zumo": [0.55, 0.0, 0.02]
+}
