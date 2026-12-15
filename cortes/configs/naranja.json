@@ -6,8 +6,8 @@
   "cortes": 34,
   "seed": 4,
   "fps": 30,
-  "render_scale": 67,
-  "samples": 14,
+  "render_scale": 60,
+  "samples": 12,
   "cam": [
     2.6,
     -4.6,

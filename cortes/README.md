@@ -56,3 +56,10 @@ Crea `frutas/<fruta>.py` con `NOMBRE`, `crear(cfg)` (puedes usar `crear_elipsoid
 ## Rendimiento
 
 En 4 núcleos de CPU, unos 25-30 s por fotograma a 720×1280 (se reescala a 1080×1920 al montar): unas 2,5 h por vídeo de 11 s. Con GPU (CUDA/OptiX) es muchísimo más rápido: cambia `sc.cycles.device` a `"GPU"` en `escena.py`.
+
+## Vídeo largo (recopilación horizontal)
+
+```bash
+python3 largo.py sandia kiwi naranja --objetivo 600
+```
+No renderiza 3D nuevo: usa los fotogramas de los Shorts y añade intro, tarjetas de ronda, pasada normal, cámara lenta ×0,5, ultra lenta ×0,25 del final (con interpolación de movimiento), paneles laterales (fruta, ronda, contador, velocidad), fondo desenfocado y cierre con llamada a comentar. Si no llega al objetivo, añade pasadas extra ×0,33. Tarda minutos.
