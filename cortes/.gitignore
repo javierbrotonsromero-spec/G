@@ -1,3 +1,5 @@
 trabajo/
 __pycache__/
 salida/*.mp4
+salida/*_3d.png
+*.log
