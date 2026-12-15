@@ -1,4 +1,4 @@
-# #46: gold ball vs a Christmas-tree hole (round body, pointed top, little trunk, all inside the ball outline), square slab, deep purple background with snow, camera centred from below.
+# #46: gold ball vs a Christmas-tree hole (round body, pointed top, little trunk, all inside the ball outline), square slab, deep purple background with snow, camera centred in front, looking down on the slab.
 name: gold_tree
 series: Gold Ball vs 10 Textures
 number: 46
@@ -13,7 +13,7 @@ physics:
   jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
   friction_scale: 0.05
   straight: true
-camera: {focal_length: 50, location: [0.0, -2.8, -0.45], target: [0.0, 0.0, 0.8]}
+camera: {focal_length: 76, location: [0.0, -3.5, 3.9], target: [0.0, 0.0, 0.82]}
 gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
 concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
 lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#3A1F55", stars: {strength: 4.5, layers: [[1.5, 0.10], [4.0, 0.06], [9.0, 0.04]]}}
@@ -21,7 +21,7 @@ text:
   question: "Which one squeezes through the Christmas tree?"
 meta:
   title: "Can a Gold Ball Squeeze Through a Christmas Tree?"
-  description: "A heavy gold ball drops onto a floating square concrete slab with a Christmas tree cut right through the middle, and the tree is smaller than the ball, tested at 10 different levels of softness. This time the camera sits right in the middle below the slab, so you see exactly what happens underneath. At 10% the gold is basically solid metal: it lands on the tree, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to bulge out through the bottom of the tree, and the softest levels turn into a squishy gold jelly that gets squeezed through like dough through a cookie cutter and drops out right in front of you. Same ball, same drop height and same tree every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  description: "A heavy gold ball drops onto a floating square concrete slab with a Christmas tree cut right through the middle, and the tree is smaller than the ball, tested at 10 different levels of softness. This time the camera sits right in the middle in front of the slab, so you see the whole tree and every squeeze. At 10% the gold is basically solid metal: it lands on the tree, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to bulge out through the bottom of the tree, and the softest levels turn into a squishy gold jelly that gets squeezed through like dough through a cookie cutter and drops out right in front of you. Same ball, same drop height and same tree every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
   hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
   max_hashtags: 6
   pinned_comment: "Which level did you think would make it? 👇"
