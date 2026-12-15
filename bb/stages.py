@@ -226,8 +226,11 @@ class PlateStage(Stage):
     floor = None
 
     def __init__(self, zc=1.0, T=0.22, A=0.95, sides=6, rot=30.0, hole=0.26, sink=0.38,
-                 sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0, lobe_shape="flower"):
+                 sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0, lobe_shape="flower",
+                 star=0.0):
         self.zc, self.T, self.A, self.n, self.rot = zc, T, A, sides, rot
+        # star > 0: star-shaped slab with `sides` points; inner corners at radius star*A
+        self.star = star
         # lobes > 0: flower-shaped hole, radius scaled by 1 + lobe_amp*cos(lobes*(theta - lobe_rot))
         self.lobes, self.lamp, self.lrot = lobes, lobe_amp, math.radians(lobe_rot)
         self.lshape = lobe_shape  # "flower" (cosine petals) or "star" (straight-edged points)
@@ -238,6 +241,11 @@ class PlateStage(Stage):
         # regular polygon with inradius A
         Rc = self.A / math.cos(math.pi / self.n)
         a0 = math.radians(self.rot)
+        if self.star:
+            Ri = self.star * self.A
+            return np.array([((Rc if i % 2 == 0 else Ri) * math.cos(a0 + math.pi * i / self.n),
+                              (Rc if i % 2 == 0 else Ri) * math.sin(a0 + math.pi * i / self.n))
+                             for i in range(2 * self.n)])
         return np.array([(Rc * math.cos(a0 + 2 * math.pi * i / self.n),
                           Rc * math.sin(a0 + 2 * math.pi * i / self.n)) for i in range(self.n)])
 
@@ -269,7 +277,7 @@ class PlateStage(Stage):
     def build(self, g, mats):
         import bpy
         V = self._poly()
-        n, z0, z1 = self.n, self.zc - self.T / 2, self.top
+        n, z0, z1 = len(V), self.zc - self.T / 2, self.top
         verts = [(x, y, z0) for x, y in V] + [(x, y, z1) for x, y in V]
         faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
@@ -358,7 +366,7 @@ class MoonPlateStage(PlateStage):
     def build(self, g, mats):
         import bpy
         V = self._poly()
-        n, z0, z1 = self.n, self.zc - self.T / 2, self.top
+        n, z0, z1 = len(V), self.zc - self.T / 2, self.top
         verts = [(x, y, z0) for x, y in V] + [(x, y, z1) for x, y in V]
         faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
