@@ -1,0 +1,34 @@
+{
+  "nombre": "mc_granada",
+  "fruta": "granada3d",
+  "objeto": "Pomegranate",
+  "cuchillo": "chef",
+  "fps": 60,
+  "cortes": 40,
+  "rango_cortes": [
+    -0.86,
+    0.42
+  ],
+  "render_scale": 60,
+  "samples": 16,
+  "cam": [
+    3.0,
+    -4.6,
+    3.3
+  ],
+  "target": [
+    -0.45,
+    0.0,
+    0.55
+  ],
+  "lens": 34,
+  "key_factor": 0.4,
+  "exposure": -0.35,
+  "seed": 3,
+  "color_zumo": [
+    0.45,
+    0.0,
+    0.03
+  ],
+  "cola": 1.5
+}

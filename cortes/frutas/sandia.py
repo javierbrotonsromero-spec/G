@@ -33,95 +33,146 @@ def _radial(nt, at, loc=(-1400, 300)):
 
 
 def mat_piel():
+    """Corteza realista: rayas oscuras de borde irregular sobre verde claro con venas,
+    mancha amarilla de apoyo, acabado ceroso."""
     m, nt, b = material_base("SandiaPiel")
-    at = nodo(nt, "ShaderNodeAttribute", (-1500, 0)); at.attribute_name = "pos0"
-    # rayas: dependen del ángulo alrededor del eje X, onduladas
-    sep = nodo(nt, "ShaderNodeSeparateXYZ", (-1300, 0)); nt.links.new(at.outputs["Vector"], sep.inputs[0])
-    ang = nodo(nt, "ShaderNodeMath", (-1100, 0), operation="ARCTAN2")
+    at = nodo(nt, "ShaderNodeAttribute", (-1700, 0)); at.attribute_name = "pos0"
+    sep = nodo(nt, "ShaderNodeSeparateXYZ", (-1500, 0)); nt.links.new(at.outputs["Vector"], sep.inputs[0])
+    ang = nodo(nt, "ShaderNodeMath", (-1300, 0), operation="ARCTAN2")
     nt.links.new(sep.outputs[2], ang.inputs[0]); nt.links.new(sep.outputs[1], ang.inputs[1])
-    nz = nodo(nt, "ShaderNodeTexNoise", (-1100, -250)); nz.inputs["Scale"].default_value = 3.5; nz.inputs["Detail"].default_value = 6
+    nz = nodo(nt, "ShaderNodeTexNoise", (-1300, -250)); nz.inputs["Scale"].default_value = 2.2; nz.inputs["Detail"].default_value = 4
     nt.links.new(at.outputs["Vector"], nz.inputs[0])
-    warp = nodo(nt, "ShaderNodeMath", (-900, -100), operation="MULTIPLY_ADD"); warp.inputs[1].default_value = 0.9
-    nt.links.new(nz.outputs["Fac"], warp.inputs[0]); nt.links.new(ang.outputs[0], warp.inputs[2])
-    stripes = nodo(nt, "ShaderNodeMath", (-700, -100), operation="MULTIPLY"); stripes.inputs[1].default_value = 8.0
-    nt.links.new(warp.outputs[0], stripes.inputs[0])
-    sn = nodo(nt, "ShaderNodeMath", (-550, -100), operation="SINE"); nt.links.new(stripes.outputs[0], sn.inputs[0])
-    mr = nodo(nt, "ShaderNodeMapRange", (-400, -100)); mr.inputs[1].default_value = 0.15; mr.inputs[2].default_value = 0.55
+    nf = nodo(nt, "ShaderNodeTexNoise", (-1300, -500)); nf.inputs["Scale"].default_value = 16; nf.inputs["Detail"].default_value = 8; nf.inputs["Roughness"].default_value = 0.65
+    nt.links.new(at.outputs["Vector"], nf.inputs[0])
+    w1 = nodo(nt, "ShaderNodeMath", (-1100, -100), operation="MULTIPLY_ADD"); w1.inputs[1].default_value = 0.9
+    nt.links.new(nz.outputs["Fac"], w1.inputs[0]); nt.links.new(ang.outputs[0], w1.inputs[2])
+    w2 = nodo(nt, "ShaderNodeMath", (-950, -100), operation="MULTIPLY_ADD"); w2.inputs[1].default_value = 0.22
+    nt.links.new(nf.outputs["Fac"], w2.inputs[0]); nt.links.new(w1.outputs[0], w2.inputs[2])
+    st = nodo(nt, "ShaderNodeMath", (-800, -100), operation="MULTIPLY"); st.inputs[1].default_value = 8.0
+    nt.links.new(w2.outputs[0], st.inputs[0])
+    sn = nodo(nt, "ShaderNodeMath", (-650, -100), operation="SINE"); nt.links.new(st.outputs[0], sn.inputs[0])
+    mr = nodo(nt, "ShaderNodeMapRange", (-500, -100)); mr.inputs[1].default_value = 0.05; mr.inputs[2].default_value = 0.22
     nt.links.new(sn.outputs[0], mr.inputs[0])
-    det = nodo(nt, "ShaderNodeTexNoise", (-700, -400)); det.inputs["Scale"].default_value = 25; det.inputs["Detail"].default_value = 8
-    nt.links.new(at.outputs["Vector"], det.inputs[0])
-    mix = nodo(nt, "ShaderNodeMix", (-200, 0)); mix.data_type = "RGBA"
-    nt.links.new(mr.outputs[0], mix.inputs["Factor"])
-    mix.inputs[6].default_value = (0.20, 0.42, 0.12, 1); mix.inputs[7].default_value = (0.025, 0.11, 0.03, 1)
-    mul = nodo(nt, "ShaderNodeMix", (0, 0)); mul.data_type = "RGBA"; mul.blend_type = "OVERLAY"; mul.inputs["Factor"].default_value = 0.35
-    nt.links.new(mix.outputs[2], mul.inputs[6]); nt.links.new(det.outputs["Color"], mul.inputs[7])
-    nt.links.new(mul.outputs[2], entrada(b, "Base Color"))
-    entrada(b, "Roughness").default_value = 0.32
-    entrada(b, "Coat Weight").default_value = 0.35; entrada(b, "Coat Roughness").default_value = 0.18
-    fine = nodo(nt, "ShaderNodeTexNoise", (-200, -400)); fine.inputs["Scale"].default_value = 140; fine.inputs["Detail"].default_value = 3
-    nt.links.new(at.outputs["Vector"], fine.inputs[0])
-    bump = nodo(nt, "ShaderNodeBump", (300, -400)); bump.inputs["Strength"].default_value = 0.06
-    nt.links.new(fine.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs[0], entrada(b, "Normal"))
+    # venas oscuras en la zona clara (ruido "ridged")
+    vn = nodo(nt, "ShaderNodeTexNoise", (-1100, -700)); vn.inputs["Scale"].default_value = 9; vn.inputs["Detail"].default_value = 6
+    nt.links.new(at.outputs["Vector"], vn.inputs[0])
+    rv = nodo(nt, "ShaderNodeMath", (-900, -700), operation="SUBTRACT"); rv.inputs[1].default_value = 0.5
+    nt.links.new(vn.outputs["Fac"], rv.inputs[0])
+    av = nodo(nt, "ShaderNodeMath", (-750, -700), operation="ABSOLUTE"); nt.links.new(rv.outputs[0], av.inputs[0])
+    venas = nodo(nt, "ShaderNodeMapRange", (-600, -700)); venas.inputs[1].default_value = 0.0; venas.inputs[2].default_value = 0.05
+    nt.links.new(av.outputs[0], venas.inputs[0])
+    claro = nodo(nt, "ShaderNodeMix", (-400, -500)); claro.data_type = "RGBA"
+    nt.links.new(venas.outputs[0], claro.inputs["Factor"]); claro.inputs[6].default_value = (0.10, 0.22, 0.06, 1); claro.inputs[7].default_value = (0.30, 0.46, 0.17, 1)
+    oscuro = nodo(nt, "ShaderNodeMix", (-400, -250)); oscuro.data_type = "RGBA"; oscuro.blend_type = "MULTIPLY"; oscuro.inputs["Factor"].default_value = 0.35
+    oscuro.inputs[6].default_value = (0.018, 0.075, 0.022, 1); nt.links.new(nf.outputs["Color"], oscuro.inputs[7])
+    mix = nodo(nt, "ShaderNodeMix", (-200, -200)); mix.data_type = "RGBA"
+    nt.links.new(mr.outputs[0], mix.inputs["Factor"]); nt.links.new(claro.outputs[2], mix.inputs[6]); nt.links.new(oscuro.outputs[2], mix.inputs[7])
+    # mancha de apoyo (amarillenta) en la parte de abajo
+    mz = nodo(nt, "ShaderNodeMapRange", (-500, 300)); mz.inputs[1].default_value = -0.55; mz.inputs[2].default_value = -0.78
+    nt.links.new(sep.outputs[2], mz.inputs[0])
+    mancha = nodo(nt, "ShaderNodeMix", (0, -100)); mancha.data_type = "RGBA"
+    nt.links.new(mz.outputs[0], mancha.inputs["Factor"]); nt.links.new(mix.outputs[2], mancha.inputs[6]); mancha.inputs[7].default_value = (0.55, 0.52, 0.22, 1)
+    nt.links.new(mancha.outputs[2], entrada(b, "Base Color"))
+    rr = nodo(nt, "ShaderNodeMapRange", (0, -400)); rr.inputs[3].default_value = 0.32; rr.inputs[4].default_value = 0.5
+    nt.links.new(nf.outputs["Fac"], rr.inputs[0]); nt.links.new(rr.outputs[0], entrada(b, "Roughness"))
+    entrada(b, "Coat Weight").default_value = 0.18; entrada(b, "Coat Roughness").default_value = 0.3
+    micro = nodo(nt, "ShaderNodeTexNoise", (0, -700)); micro.inputs["Scale"].default_value = 220; micro.inputs["Detail"].default_value = 2
+    nt.links.new(at.outputs["Vector"], micro.inputs[0])
+    hb = nodo(nt, "ShaderNodeMath", (200, -700), operation="MULTIPLY_ADD"); hb.inputs[1].default_value = 0.5
+    nt.links.new(micro.outputs["Fac"], hb.inputs[0]); nt.links.new(nf.outputs["Fac"], hb.inputs[2])
+    bump = nodo(nt, "ShaderNodeBump", (400, -700)); bump.inputs["Strength"].default_value = 0.08
+    nt.links.new(hb.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs[0], entrada(b, "Normal"))
     return m
 
 
 def mat_interior():
+    """Corte realista: pulpa cristalina húmeda y translúcida con degradado, corteza
+    blanca y verde, y semillas en lágrima orientadas hacia fuera."""
     m, nt, b = material_base("SandiaInterior")
-    at = nodo(nt, "ShaderNodeAttribute", (-1700, 0)); at.attribute_name = "pos0"
-    d = _radial(nt, at)
-    # pulpa: rojo intenso en el centro, rosado hacia la corteza
-    rmp = nodo(nt, "ShaderNodeValToRGB", (-300, 400)); e = rmp.color_ramp.elements
-    e[0].position = 0.0; e[0].color = (0.55, 0.0, 0.012, 1)
-    e[1].position = 0.80; e[1].color = (0.80, 0.012, 0.03, 1)
-    e2 = e.new(0.865); e2.color = (0.95, 0.40, 0.32, 1)     # transición a blanco
-    e3 = e.new(0.895); e3.color = (0.93, 0.95, 0.78, 1)    # capa blanca
-    e4 = e.new(0.935); e4.color = (0.62, 0.80, 0.38, 1)    # verde claro
-    e5 = e.new(0.965); e5.color = (0.06, 0.22, 0.05, 1)    # verde oscuro (piel)
+    at = nodo(nt, "ShaderNodeAttribute", (-1900, 0)); at.attribute_name = "pos0"
+    d = _radial(nt, at, (-1700, 300))
+    sep = nodo(nt, "ShaderNodeSeparateXYZ", (-1700, -600)); nt.links.new(at.outputs["Vector"], sep.inputs[0])
+    ang = nodo(nt, "ShaderNodeMath", (-1500, -600), operation="ARCTAN2")
+    nt.links.new(sep.outputs[2], ang.inputs[0]); nt.links.new(sep.outputs[1], ang.inputs[1])
+    # degradado de color
+    rmp = nodo(nt, "ShaderNodeValToRGB", (-500, 500)); e = rmp.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (0.50, 0.008, 0.020, 1)
+    e[1].position = 0.70; e[1].color = (0.72, 0.035, 0.045, 1)
+    for pos, col in [(0.83, (0.86, 0.20, 0.18, 1)), (0.875, (0.93, 0.62, 0.52, 1)), (0.90, (0.90, 0.90, 0.74, 1)),
+                     (0.935, (0.72, 0.82, 0.50, 1)), (0.955, (0.32, 0.52, 0.18, 1)), (0.972, (0.03, 0.12, 0.035, 1))]:
+        el = e.new(pos); el.color = col
     nt.links.new(d.outputs[0], rmp.inputs[0])
-    # granulado jugoso de la pulpa
-    vg = nodo(nt, "ShaderNodeTexVoronoi", (-900, -100)); vg.inputs["Scale"].default_value = 38
+    # cristales de pulpa
+    vg = nodo(nt, "ShaderNodeTexVoronoi", (-1100, 100)); vg.inputs["Scale"].default_value = 48; vg.inputs["Randomness"].default_value = 1.0
     nt.links.new(at.outputs["Vector"], vg.inputs[0])
-    gr = nodo(nt, "ShaderNodeMix", (-50, 300)); gr.data_type = "RGBA"; gr.blend_type = "MULTIPLY"; gr.inputs["Factor"].default_value = 0.18
-    nt.links.new(rmp.outputs[0], gr.inputs[6]); nt.links.new(vg.outputs["Color"], gr.inputs[7])
-    # semillas: voronoi en coordenadas (ángulo, radio) -> anillo de semillas en d ~ 0.45-0.7
-    sep = nodo(nt, "ShaderNodeSeparateXYZ", (-1500, -400)); nt.links.new(at.outputs["Vector"], sep.inputs[0])
-    sv = nodo(nt, "ShaderNodeTexVoronoi", (-900, -400)); sv.inputs["Scale"].default_value = 6.0; sv.inputs["Randomness"].default_value = 0.8
-    nt.links.new(at.outputs["Vector"], sv.inputs[0])
-    seedsz = nodo(nt, "ShaderNodeMapRange", (-650, -400)); seedsz.inputs[1].default_value = 0.34; seedsz.inputs[2].default_value = 0.27
-    nt.links.new(sv.outputs["Distance"], seedsz.inputs[0])
-    band = nodo(nt, "ShaderNodeMapRange", (-650, -650)); band.inputs[1].default_value = 0.28; band.inputs[2].default_value = 0.36
+    ve = nodo(nt, "ShaderNodeTexVoronoi", (-1100, -150)); ve.feature = "DISTANCE_TO_EDGE"; ve.inputs["Scale"].default_value = 48
+    nt.links.new(at.outputs["Vector"], ve.inputs[0])
+    cv = nodo(nt, "ShaderNodeMapRange", (-850, 100)); cv.inputs[3].default_value = 0.82; cv.inputs[4].default_value = 1.12
+    scv = nodo(nt, "ShaderNodeSeparateColor", (-1000, 300)); nt.links.new(vg.outputs["Color"], scv.inputs[0]); nt.links.new(scv.outputs[0], cv.inputs[0])
+    tone = nodo(nt, "ShaderNodeMix", (-250, 400)); tone.data_type = "RGBA"; tone.blend_type = "MULTIPLY"; tone.inputs["Factor"].default_value = 1.0
+    cc = nodo(nt, "ShaderNodeCombineColor", (-450, 200))
+    for k in range(3):
+        nt.links.new(cv.outputs[0], cc.inputs[k])
+    nt.links.new(rmp.outputs[0], tone.inputs[6]); nt.links.new(cc.outputs[0], tone.inputs[7])
+    # semillas: voronoi en (ángulo, radio, x) -> lágrimas alargadas en radial
+    sc_a = nodo(nt, "ShaderNodeMath", (-1300, -600), operation="MULTIPLY"); sc_a.inputs[1].default_value = 4.5
+    nt.links.new(ang.outputs[0], sc_a.inputs[0])
+    sc_d = nodo(nt, "ShaderNodeMath", (-1300, -750), operation="MULTIPLY"); sc_d.inputs[1].default_value = 5.5
+    nt.links.new(d.outputs[0], sc_d.inputs[0])
+    sc_x = nodo(nt, "ShaderNodeMath", (-1300, -900), operation="MULTIPLY"); sc_x.inputs[1].default_value = 7.0
+    nt.links.new(sep.outputs[0], sc_x.inputs[0])
+    vc = nodo(nt, "ShaderNodeCombineXYZ", (-1100, -750))
+    nt.links.new(sc_a.outputs[0], vc.inputs[0]); nt.links.new(sc_d.outputs[0], vc.inputs[1]); nt.links.new(sc_x.outputs[0], vc.inputs[2])
+    sv = nodo(nt, "ShaderNodeTexVoronoi", (-900, -750)); sv.inputs["Scale"].default_value = 2.2; sv.inputs["Randomness"].default_value = 0.75
+    nt.links.new(vc.outputs[0], sv.inputs[0])
+    tam = nodo(nt, "ShaderNodeMapRange", (-700, -750)); tam.inputs[1].default_value = 0.24; tam.inputs[2].default_value = 0.20
+    nt.links.new(sv.outputs["Distance"], tam.inputs[0])
+    band = nodo(nt, "ShaderNodeMapRange", (-700, -950)); band.inputs[1].default_value = 0.30; band.inputs[2].default_value = 0.36
     nt.links.new(d.outputs[0], band.inputs[0])
-    band2 = nodo(nt, "ShaderNodeMapRange", (-650, -850)); band2.inputs[1].default_value = 0.74; band2.inputs[2].default_value = 0.68
+    band2 = nodo(nt, "ShaderNodeMapRange", (-700, -1100)); band2.inputs[1].default_value = 0.72; band2.inputs[2].default_value = 0.66
     nt.links.new(d.outputs[0], band2.inputs[0])
-    bm1 = nodo(nt, "ShaderNodeMath", (-450, -700), operation="MULTIPLY"); nt.links.new(band.outputs[0], bm1.inputs[0]); nt.links.new(band2.outputs[0], bm1.inputs[1])
-    seed = nodo(nt, "ShaderNodeMath", (-300, -500), operation="MULTIPLY"); nt.links.new(seedsz.outputs[0], seed.inputs[0]); nt.links.new(bm1.outputs[0], seed.inputs[1])
-    # selección aleatoria (no todas las celdas tienen semilla)
-    sc = nodo(nt, "ShaderNodeSeparateColor", (-650, -1050)); nt.links.new(sv.outputs["Color"], sc.inputs[0])
-    gt = nodo(nt, "ShaderNodeMath", (-450, -1050), operation="GREATER_THAN"); gt.inputs[1].default_value = 0.25
-    nt.links.new(sc.outputs[0], gt.inputs[0])
-    seedf = nodo(nt, "ShaderNodeMath", (-150, -600), operation="MULTIPLY"); nt.links.new(seed.outputs[0], seedf.inputs[0]); nt.links.new(gt.outputs[0], seedf.inputs[1])
-    col = nodo(nt, "ShaderNodeMix", (150, 200)); col.data_type = "RGBA"
-    nt.links.new(seedf.outputs[0], col.inputs["Factor"]); nt.links.new(gr.outputs[2], col.inputs[6]); col.inputs[7].default_value = (0.012, 0.008, 0.006, 1)
+    bb = nodo(nt, "ShaderNodeMath", (-500, -1000), operation="MULTIPLY"); nt.links.new(band.outputs[0], bb.inputs[0]); nt.links.new(band2.outputs[0], bb.inputs[1])
+    ssc = nodo(nt, "ShaderNodeSeparateColor", (-700, -1250)); nt.links.new(sv.outputs["Color"], ssc.inputs[0])
+    hay = nodo(nt, "ShaderNodeMath", (-500, -1250), operation="GREATER_THAN"); hay.inputs[1].default_value = 0.3
+    nt.links.new(ssc.outputs[0], hay.inputs[0])
+    seed = nodo(nt, "ShaderNodeMath", (-350, -900), operation="MULTIPLY"); nt.links.new(tam.outputs[0], seed.inputs[0]); nt.links.new(bb.outputs[0], seed.inputs[1])
+    seed2 = nodo(nt, "ShaderNodeMath", (-200, -900), operation="MULTIPLY"); nt.links.new(seed.outputs[0], seed2.inputs[0]); nt.links.new(hay.outputs[0], seed2.inputs[1])
+    blanca = nodo(nt, "ShaderNodeMath", (-350, -1250), operation="GREATER_THAN"); blanca.inputs[1].default_value = 0.9
+    nt.links.new(ssc.outputs[1], blanca.inputs[0])
+    col_sem = nodo(nt, "ShaderNodeMix", (-100, -1100)); col_sem.data_type = "RGBA"
+    nt.links.new(blanca.outputs[0], col_sem.inputs["Factor"]); col_sem.inputs[6].default_value = (0.018, 0.010, 0.006, 1); col_sem.inputs[7].default_value = (0.85, 0.78, 0.6, 1)
+    col = nodo(nt, "ShaderNodeMix", (100, 300)); col.data_type = "RGBA"
+    nt.links.new(seed2.outputs[0], col.inputs["Factor"]); nt.links.new(tone.outputs[2], col.inputs[6]); nt.links.new(col_sem.outputs[2], col.inputs[7])
     nt.links.new(col.outputs[2], entrada(b, "Base Color"))
-    # pulpa muy brillante y translúcida (jugosa); la corteza menos
-    flesh = nodo(nt, "ShaderNodeMapRange", (-300, 100)); flesh.inputs[1].default_value = 0.88; flesh.inputs[2].default_value = 0.86
+    # pulpa: húmeda (coat), translúcida (SSS); corteza más mate; semillas muy brillantes
+    flesh = nodo(nt, "ShaderNodeMapRange", (-300, 0)); flesh.inputs[1].default_value = 0.87; flesh.inputs[2].default_value = 0.85
     nt.links.new(d.outputs[0], flesh.inputs[0])
-    rough = nodo(nt, "ShaderNodeMapRange", (200, -200)); rough.inputs[3].default_value = 0.5; rough.inputs[4].default_value = 0.16
-    nt.links.new(flesh.outputs[0], rough.inputs[0]); nt.links.new(rough.outputs[0], entrada(b, "Roughness"))
-    ssw = nodo(nt, "ShaderNodeMath", (300, 0), operation="MULTIPLY"); ssw.inputs[1].default_value = 0.35
+    facet = nodo(nt, "ShaderNodeMapRange", (-850, -150)); facet.inputs[1].default_value = 0.0; facet.inputs[2].default_value = 0.25
+    facet.inputs[3].default_value = 0.30; facet.inputs[4].default_value = 0.10
+    nt.links.new(ve.outputs["Distance"], facet.inputs[0])
+    rough = nodo(nt, "ShaderNodeMix", (100, -100)); rough.data_type = "FLOAT"
+    nt.links.new(flesh.outputs[0], rough.inputs[0]); rough.inputs[2].default_value = 0.5; nt.links.new(facet.outputs[0], rough.inputs[3])
+    rs = nodo(nt, "ShaderNodeMix", (300, -100)); rs.data_type = "FLOAT"
+    nt.links.new(seed2.outputs[0], rs.inputs[0]); nt.links.new(rough.outputs[0], rs.inputs[2]); rs.inputs[3].default_value = 0.06
+    nt.links.new(rs.outputs[0], entrada(b, "Roughness"))
+    ssw = nodo(nt, "ShaderNodeMath", (300, 100), operation="MULTIPLY"); ssw.inputs[1].default_value = 0.55
     nt.links.new(flesh.outputs[0], ssw.inputs[0]); nt.links.new(ssw.outputs[0], entrada(b, "Subsurface Weight"))
-    entrada(b, "Subsurface Radius").default_value = (0.9, 0.12, 0.1)
+    entrada(b, "Subsurface Radius").default_value = (1.0, 0.15, 0.12)
     try:
-        entrada(b, "Subsurface Scale").default_value = 0.05
+        entrada(b, "Subsurface Scale").default_value = 0.04
     except KeyError:
         pass
-    cw = nodo(nt, "ShaderNodeMath", (300, 100), operation="MULTIPLY"); cw.inputs[1].default_value = 0.4
-    nt.links.new(flesh.outputs[0], cw.inputs[0]); nt.links.new(cw.outputs[0], entrada(b, "Coat Weight")); entrada(b, "Coat Roughness").default_value = 0.1
-    # relieve: cristales de la pulpa + semillas en relieve
-    bh = nodo(nt, "ShaderNodeMath", (300, -700), operation="MULTIPLY_ADD"); bh.inputs[1].default_value = 0.6
-    nt.links.new(vg.outputs["Distance"], bh.inputs[0]); nt.links.new(seedf.outputs[0], bh.inputs[2])
-    bump = nodo(nt, "ShaderNodeBump", (500, -700)); bump.inputs["Strength"].default_value = 0.45; bump.inputs["Distance"].default_value = 0.012
-    nt.links.new(bh.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs[0], entrada(b, "Normal"))
+    cw = nodo(nt, "ShaderNodeMath", (300, 250), operation="MAXIMUM"); nt.links.new(flesh.outputs[0], cw.inputs[0]); nt.links.new(seed2.outputs[0], cw.inputs[1])
+    cw2 = nodo(nt, "ShaderNodeMath", (450, 250), operation="MULTIPLY"); cw2.inputs[1].default_value = 0.75
+    nt.links.new(cw.outputs[0], cw2.inputs[0]); nt.links.new(cw2.outputs[0], entrada(b, "Coat Weight"))
+    entrada(b, "Coat Roughness").default_value = 0.04
+    # relieve: facetas de los cristales + semillas abultadas
+    fb = nodo(nt, "ShaderNodeMath", (300, -600), operation="POWER"); fb.inputs[1].default_value = 0.6
+    nt.links.new(ve.outputs["Distance"], fb.inputs[0])
+    hb = nodo(nt, "ShaderNodeMath", (450, -600), operation="MULTIPLY_ADD"); hb.inputs[1].default_value = 0.8
+    nt.links.new(seed2.outputs[0], hb.inputs[0]); nt.links.new(fb.outputs[0], hb.inputs[2])
+    bump = nodo(nt, "ShaderNodeBump", (650, -600)); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.008
+    nt.links.new(hb.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs[0], entrada(b, "Normal"))
     return m
 
 

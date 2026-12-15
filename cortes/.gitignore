@@ -3,3 +3,7 @@ __pycache__/
 salida/*.mp4
 salida/*_3d.png
 *.log
+assets/*.exr
+assets/*.jpg
+assets/*.exr
+assets/*.jpg

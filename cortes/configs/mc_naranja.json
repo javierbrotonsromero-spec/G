@@ -1,0 +1,36 @@
+{
+  "nombre": "mc_naranja",
+  "fruta": "naranja3d",
+  "objeto": "Orange",
+  "cuchillo": "sierra",
+  "fps": 60,
+  "cortes": 40,
+  "cola": 1.5,
+  "rango_cortes": [
+    -0.86,
+    0.42
+  ],
+  "render_scale": 60,
+  "samples": 16,
+  "cam": [
+    -2.4,
+    -4.9,
+    3.5
+  ],
+  "target": [
+    -0.15,
+    0.0,
+    0.5
+  ],
+  "lens": 31,
+  "key_factor": 0.38,
+  "exposure": -0.55,
+  "hdri": "brown_photostudio_02",
+  "seed": 3,
+  "color_zumo": [
+    1.0,
+    0.42,
+    0.0
+  ],
+  "look": "AgX - Punchy"
+}

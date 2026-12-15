@@ -81,6 +81,36 @@ def mat_madera():
     return m
 
 
+ASSETS = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "assets")
+
+
+def mat_madera_pbr(nombre_tex="wood_table_001", escala=0.35):
+    import os
+    dif = os.path.join(ASSETS, f"{nombre_tex}_Diffuse_2k.jpg")
+    if not os.path.exists(dif):
+        return None
+    m, nt, b = material_base("MaderaPBR")
+    tc = nodo(nt, "ShaderNodeTexCoord", (-1200, 0))
+    mp = nodo(nt, "ShaderNodeMapping", (-1000, 0)); mp.inputs["Scale"].default_value = (escala, escala, escala)
+    nt.links.new(tc.outputs["Object"], mp.inputs[0])
+    def img(fichero, loc, no_color=False):
+        n = nodo(nt, "ShaderNodeTexImage", loc); n.image = bpy.data.images.load(os.path.join(ASSETS, fichero))
+        n.projection = "BOX"; n.projection_blend = 0.2
+        if no_color:
+            n.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mp.outputs[0], n.inputs[0])
+        return n
+    d = img(f"{nombre_tex}_Diffuse_2k.jpg", (-700, 200))
+    r = img(f"{nombre_tex}_Rough_2k.jpg", (-700, -100), True)
+    nm = img(f"{nombre_tex}_nor_gl_2k.jpg", (-700, -400), True)
+    hsv = nodo(nt, "ShaderNodeHueSaturation", (-400, 200)); hsv.inputs["Value"].default_value = 0.85; hsv.inputs["Saturation"].default_value = 1.1
+    nt.links.new(d.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs[0], entrada(b, "Base Color"))
+    nt.links.new(r.outputs["Color"], entrada(b, "Roughness"))
+    nmap = nodo(nt, "ShaderNodeNormalMap", (-400, -400)); nmap.inputs["Strength"].default_value = 0.8
+    nt.links.new(nm.outputs["Color"], nmap.inputs["Color"]); nt.links.new(nmap.outputs[0], entrada(b, "Normal"))
+    return m
+
+
 def mat_pared():
     m, nt, b = material_base("Pared")
     entrada(b, "Base Color").default_value = (0.36, 0.345, 0.33, 1)
@@ -159,18 +189,19 @@ def build_scene(cfg, fruta_mod):
     sc.render.resolution_x, sc.render.resolution_y = cfg.get("res", (1080, 1920))
     sc.render.resolution_percentage = cfg.get("scale", 100)
     sc.render.fps = cfg.get("fps", 30)
-    sc.view_settings.view_transform = cfg.get("view", "Standard")
+    sc.view_settings.view_transform = cfg.get("view", "AgX")
     try:
-        sc.view_settings.look = cfg.get("look", "Medium High Contrast")
+        sc.view_settings.look = cfg.get("look", "AgX - Medium High Contrast")
     except Exception:
         pass
     sc.render.film_transparent = False
 
-    mats = {"madera": mat_madera(), "pared": mat_pared(), "acero": mat_metal(), "mango": mat_mango()}
+    mats = {"madera": mat_madera_pbr(cfg.get("madera", "wood_table_001")) or mat_madera(), "pared": mat_pared(), "acero": mat_metal(), "mango": mat_mango()}
 
     # mesa
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.4, -0.15))
     mesa = bpy.context.active_object; mesa.name = "Mesa"; mesa.scale = (16, 7.2, 0.3)
+    bpy.ops.object.transform_apply(scale=True)
     mesa.data.materials.append(mats["madera"])
     bv = mesa.modifiers.new("bev", "BEVEL"); bv.width = 0.02; bv.segments = 3
     # pared (fondo)
@@ -190,11 +221,21 @@ def build_scene(cfg, fruta_mod):
     rim.rotation_euler = (math.radians(-40), 0, 0)
     world = bpy.data.worlds.new("Mundo"); sc.world = world; world.use_nodes = True
     wnt = world.node_tree; bg = wnt.nodes["Background"]
+    import os
+    hdri = os.path.join(ASSETS, cfg.get("hdri", "brown_photostudio_02") + "_2k.exr")
+    usar_hdri = os.path.exists(hdri) and cfg.get("usar_hdri", True)
     tc = wnt.nodes.new("ShaderNodeTexCoord"); sepw = wnt.nodes.new("ShaderNodeSeparateXYZ")
     rw = wnt.nodes.new("ShaderNodeValToRGB"); rw.color_ramp.elements[0].color = (0.10, 0.09, 0.085, 1); rw.color_ramp.elements[1].color = (1.0, 0.97, 0.92, 1)
     rw.color_ramp.elements[0].position = 0.45; rw.color_ramp.elements[1].position = 0.62
     wnt.links.new(tc.outputs["Generated"], sepw.inputs[0]); wnt.links.new(sepw.outputs[2], rw.inputs[0]); wnt.links.new(rw.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = 0.30
+    if usar_hdri:
+        env = wnt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(hdri)
+        mpw = wnt.nodes.new("ShaderNodeMapping"); mpw.inputs["Rotation"].default_value = (0, 0, math.radians(cfg.get("hdri_rot", 120)))
+        tcw = wnt.nodes.new("ShaderNodeTexCoord")
+        wnt.links.new(tcw.outputs["Generated"], mpw.inputs[0]); wnt.links.new(mpw.outputs[0], env.inputs[0])
+        wnt.links.new(env.outputs["Color"], bg.inputs[0]); bg.inputs[1].default_value = cfg.get("hdri_fuerza", 0.9)
+        key.data.energy *= cfg.get("key_factor", 0.55); fill.data.energy *= 0.3; rim.data.energy *= 0.6
     # tira de luz alargada para que la hoja del cuchillo tenga un reflejo limpio
     bpy.ops.object.light_add(type="AREA", location=(2.5, -2.2, 3.2))
     tira = bpy.context.active_object; tira.data.shape = "RECTANGLE"; tira.data.size = 0.25; tira.data.size_y = 5; tira.data.energy = 260
@@ -209,8 +250,9 @@ def build_scene(cfg, fruta_mod):
     sc.camera = cam
     cam_data.dof.use_dof = True; cam_data.dof.focus_distance = (objetivo - cam.location).length; cam_data.dof.aperture_fstop = 4.0
 
-    fruta = fruta_mod.crear(cfg)
-    cuchillo = crear_cuchillo(mats)
+    fruta = fruta_mod.crear(cfg) if hasattr(fruta_mod, "crear") else None
+    import cuchillos
+    cuchillo = cuchillos.crear(cfg.get("cuchillo", "chef"), mats)
     return {"fruta": fruta, "cuchillo": cuchillo, "cam": cam, "mats": mats}
 
 
@@ -264,6 +306,45 @@ def resto(obj, xc, mat_interior_idx=1, nombre=None):
         if all(abs(v.co.x - xc) < 1e-5 for v in f.verts):
             f.material_index = mat_interior_idx; f.smooth = False
     me = bpy.data.meshes.new(nombre or f"{obj.name}_resto")
+    bm.to_mesh(me); bm.free()
+    for m in obj.data.materials:
+        me.materials.append(m)
+    o = bpy.data.objects.new(me.name, me); bpy.context.collection.objects.link(o)
+    o.matrix_world = obj.matrix_world.copy()
+    return o
+
+
+def cortar_parte(obj, a=None, b=None, relleno="agujeros", mat_tapa=1, nombre=None):
+    """Copia de `obj` con solo la geometría a < x < b (en coordenadas locales),
+    tapando los cortes: 'agujeros' tapa cada bucle por separado (piezas cerradas
+    sueltas), 'anillo' rellena entre bucles anidados (cáscara con grosor)."""
+    bm = bmesh.new(); bm.from_mesh(obj.data)
+    for co, lado in ((a, "inner"), (b, "outer")):
+        if co is None:
+            continue
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(co, 0, 0), plane_no=(1, 0, 0),
+                                     clear_inner=(lado == "inner"), clear_outer=(lado == "outer"))
+        corte = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if not corte:
+            continue
+        if relleno == "anillo":
+            nuevas = [f for f in bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=corte)["geom"] if isinstance(f, bmesh.types.BMFace)]
+        else:
+            nuevas = bmesh.ops.holes_fill(bm, edges=corte, sides=0)["faces"]
+            if nuevas:
+                nuevas = bmesh.ops.triangulate(bm, faces=nuevas)["faces"]
+        normal_ok = Vector((-1, 0, 0)) if lado == "inner" else Vector((1, 0, 0))
+        for f in nuevas:
+            f.material_index = min(mat_tapa, len(obj.data.materials) - 1)
+            f.smooth = False
+            f.normal_update()
+            if f.normal.dot(normal_ok) < 0:
+                f.normal_flip()
+    if len(bm.verts) == 0:
+        bm.free()
+        return None
+    me = bpy.data.meshes.new(nombre or obj.name + "_c")
     bm.to_mesh(me); bm.free()
     for m in obj.data.materials:
         me.materials.append(m)

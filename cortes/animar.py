@@ -29,9 +29,9 @@ def ease_io(t):
 def mat_zumo(color):
     m, nt, b = escena.material_base("Zumo")
     escena.entrada(b, "Base Color").default_value = (*color, 1)
-    escena.entrada(b, "Roughness").default_value = 0.08
-    escena.entrada(b, "Coat Weight").default_value = 1.0
-    escena.entrada(b, "Coat Roughness").default_value = 0.03
+    escena.entrada(b, "Roughness").default_value = 0.02
+    escena.entrada(b, "Transmission Weight").default_value = 0.9
+    escena.entrada(b, "IOR").default_value = 1.34
     return m
 
 
@@ -43,6 +43,8 @@ def main():
     ap.add_argument("--solo-eventos", action="store_true")
     ap.add_argument("--paso", type=int, default=1, help="renderizar 1 de cada N fotogramas")
     ap.add_argument("--salida", default=None)
+    ap.add_argument("--escala", type=int, default=None)
+    ap.add_argument("--muestras", type=int, default=None)
     args = ap.parse_args()
     cfg = json.load(open(args.config))
     nombre = cfg["nombre"]
@@ -51,11 +53,13 @@ def main():
     fps = cfg.get("fps", 30)
     rcfg = {"res": (1080, 1920), "scale": cfg.get("render_scale", 67), "samples": cfg.get("samples", 14),
             "fps": fps, "adaptive": cfg.get("adaptive", 0.04)}
-    for k in ("cam", "target", "lens", "key", "look", "view", "exposure"):
+    for k in ("cam", "target", "lens", "key", "look", "view", "exposure", "cuchillo", "hdri", "hdri_rot", "hdri_fuerza", "madera", "key_factor"):
         if k in cfg:
             rcfg[k] = cfg[k]
     if args.preview:
         rcfg.update(scale=34, samples=6)
+    if args.escala:
+        rcfg.update(scale=args.escala, samples=args.muestras or rcfg["samples"])
     fruta_mod = importlib.import_module("frutas." + cfg["fruta"])
     S = escena.build_scene(rcfg, fruta_mod)
     sc = bpy.context.scene
@@ -91,8 +95,10 @@ def main():
     y_cu = 0.0
     eventos = []
 
-    def key_knife(tt, x, z):
-        cu.location = (x, y_cu, z)
+    desliz = cfg.get("deslizamiento", 0.35)          # el cuchillo corta deslizando hacia la punta
+
+    def key_knife(tt, x, z, y=None):
+        cu.location = (x, y_cu if y is None else y, z)
         cu.keyframe_insert("location", frame=F(tt))
 
     x_ini = cortes[0][2]
@@ -102,7 +108,7 @@ def main():
         pasos = 6
         for i in range(pasos + 1):                         # bajada (acelera)
             u = i / pasos
-            key_knife(t0 + u * d * fb, x, z_arriba + (z_abajo - z_arriba) * ease_in(u))
+            key_knife(t0 + u * d * fb, x, z_arriba + (z_abajo - z_arriba) * ease_in(u), desliz * (0.5 - u))
         tb = t0 + d * fb
         t_entra = t0 + d * fb * math.sqrt((z_arriba - ztop) / (z_arriba - z_abajo))
         eventos.append({"t": round(t_entra, 4), "tipo": "entra", "k": k})
@@ -112,7 +118,7 @@ def main():
         for i in range(1, pasos + 1):                      # subida y desplazamiento
             u = i / pasos
             e = ease_io(u)
-            key_knife(tb + 0.02 + u * (d * (1 - fb) - 0.02), x + (xn - x) * e, z_abajo + (zf - z_abajo) * e)
+            key_knife(tb + 0.02 + u * (d * (1 - fb) - 0.02), x + (xn - x) * e, z_abajo + (zf - z_abajo) * e, desliz * (-0.5 + e))
 
     # ---------------------------------------------------------- visibilidad: entera -> restos -> rodajas
     def vis(o, visible, tt):
