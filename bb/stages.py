@@ -227,10 +227,12 @@ class PlateStage(Stage):
 
     def __init__(self, zc=1.0, T=0.22, A=0.95, sides=6, rot=30.0, hole=0.26, sink=0.38,
                  sink_depth=0.07, bevel=0.025, lobes=0, lobe_amp=0.0, lobe_rot=0.0, lobe_shape="flower",
-                 star=0.0):
+                 star=0.0, corner=0.0):
         self.zc, self.T, self.A, self.n, self.rot = zc, T, A, sides, rot
         # star > 0: star-shaped slab with `sides` points; inner corners at radius star*A
         self.star = star
+        # corner > 0: regular polygon with corners rounded to this radius
+        self.corner = corner
         # lobes > 0: flower-shaped hole, radius scaled by 1 + lobe_amp*cos(lobes*(theta - lobe_rot))
         self.lobes, self.lamp, self.lrot = lobes, lobe_amp, math.radians(lobe_rot)
         self.lshape = lobe_shape  # "flower" (cosine petals) or "star" (straight-edged points)
@@ -246,6 +248,16 @@ class PlateStage(Stage):
             return np.array([((Rc if i % 2 == 0 else Ri) * math.cos(a0 + math.pi * i / self.n),
                               (Rc if i % 2 == 0 else Ri) * math.sin(a0 + math.pi * i / self.n))
                              for i in range(2 * self.n)])
+        if self.corner:
+            rc, m = self.corner, 8
+            dc = (self.A - rc) / math.cos(math.pi / self.n)
+            pts = []
+            for i in range(self.n):
+                ai = a0 + 2 * math.pi * i / self.n
+                for k in range(m + 1):
+                    t = ai - math.pi / self.n + 2 * math.pi / self.n * k / m
+                    pts.append((dc * math.cos(ai) + rc * math.cos(t), dc * math.sin(ai) + rc * math.sin(t)))
+            return np.array(pts)
         return np.array([(Rc * math.cos(a0 + 2 * math.pi * i / self.n),
                           Rc * math.sin(a0 + 2 * math.pi * i / self.n)) for i in range(self.n)])
 

@@ -487,7 +487,7 @@ class Studio:
                 r = t.n("ShaderNodeValToRGB", -200, -300 - 200 * j)
                 r.color_ramp.interpolation = "EASE"
                 r.color_ramp.elements[0].position = 0.0
-                r.color_ramp.elements[0].color = (1, 1, 1, 1)
+                r.color_ramp.elements[0].color = (*st.get("color", (1, 1, 1)), 1)
                 r.color_ramp.elements[1].position = sz
                 r.color_ramp.elements[1].color = (0, 0, 0, 1)
                 t.l(vo.outputs["Distance"], r.inputs["Fac"])
