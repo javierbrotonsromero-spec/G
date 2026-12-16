@@ -1,5 +1,15 @@
 # Títulos, descripciones y estrategia (canal de cortes ASMR)
 
+## mc_naranja.mp4 (MasterCutter, 60 fps)
+**Title:** Giant Orange vs Knife 🍊🔪 40 Cuts
+
+**Description:**
+40 cuts through a GIANT orange 🍊 Look at that juice… 🔊
+Have you ever tried it? 👇
+Like = 10 more cuts next time 👍 Comment what to cut next 👇
+
+#shorts #asmr #satisfying #oddlysatisfying #cutting #knife
+
 Hashtags fijos para todos los vídeos de cortes (siempre los mismos, en este orden):
 `#shorts #asmr #satisfying #oddlysatisfying #cutting #knife`
 
