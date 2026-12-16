@@ -248,7 +248,7 @@ def build_scene(cfg, fruta_mod):
     objetivo = Vector(cfg.get("target", (0.35, 0, 0.62)))
     cam.rotation_euler = (objetivo - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.camera = cam
-    cam_data.dof.use_dof = True; cam_data.dof.focus_distance = (objetivo - cam.location).length; cam_data.dof.aperture_fstop = 4.0
+    cam_data.dof.use_dof = True; cam_data.dof.focus_distance = (objetivo - cam.location).length; cam_data.dof.aperture_fstop = cfg.get("fstop", 4.0)
 
     fruta = fruta_mod.crear(cfg) if hasattr(fruta_mod, "crear") else None
     import cuchillos

@@ -1,0 +1,40 @@
+{
+  "nombre": "mc_caqui",
+  "fruta": "caqui",
+  "objeto": "Persimmon",
+  "cuchillo": "damasco",
+  "fps": 60,
+  "cortes": 38,
+  "cola": 1.5,
+  "rango_cortes": [
+    -0.82,
+    0.45
+  ],
+  "render_scale": 60,
+  "samples": 18,
+  "cam": [
+    -2.0,
+    -4.4,
+    5.2
+  ],
+  "target": [
+    -0.45,
+    0.7,
+    0.35
+  ],
+  "lens": 40,
+  "abanico": 0.02,
+  "key_factor": 0.4,
+  "exposure": -0.2,
+  "look": "AgX - Punchy",
+  "hdri": "brown_photostudio_02",
+  "hdri_fuerza": 1.0,
+  "seed": 3,
+  "color_zumo": [
+    0.95,
+    0.35,
+    0.02
+  ],
+  "n_gotas": 220,
+  "fstop": 9
+}
