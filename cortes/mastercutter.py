@@ -178,9 +178,14 @@ def main():
             kk(tbk + 0.012 + u * (te - tbk - 0.012), x + (xn - x) * e, z_abajo + (zf - z_abajo) * e, desliz * (-0.5 + e))
     kk(total, xs[-1] + 0.25, z_arriba + 2.5, desliz * 0.5)
 
-    # ------------------------------------------------------------- caída de las rodajas (hacia la izquierda)
-    ang_fin = math.radians(cfg.get("angulo", 78))
+    # ------------------------------------------------------------- caída de las rodajas: abanico hacia la izquierda
+    # Cada rodaja cae sobre las anteriores y, al caer, empuja a todas las previas
+    # `abanico` hacia la izquierda: quedan escalonadas como cartas y ninguna
+    # desaparece bajo las demás.
+    ang_fin = math.radians(cfg.get("angulo", 82))
     caida = cfg.get("dur_caida", 0.32)
+    abanico = cfg.get("abanico", 0.032)
+    pivs, emps, claves = [], [], []
     for k in range(n):
         grupo = rodajas[k]
         xl = min((o.matrix_world @ v.co).x for o in grupo for v in o.data.vertices) if k == 0 else xs[k - 1]
@@ -189,18 +194,25 @@ def main():
         emp.location = piv
         for o in grupo:
             o.parent = emp; o.matrix_parent_inverse = emp.matrix_world.inverted()
-        lift = k * grosor / math.sin(ang_fin) * cfg.get("apilado", 0.92)
+        pivs.append(piv); emps.append(emp); claves.append([])
+    for k in range(n):
+        lift = k * grosor / math.sin(ang_fin) * cfg.get("apilado", 0.55)
         ts = tb[k] + 0.006
-        claves = [(ts, 0.0, 0.0)]
+        claves[k].append((ts, 0.0, 0.0, 0.0))
         pasos = 8
         for i in range(1, pasos + 1):
             u = i / pasos
-            claves.append((ts + u * caida, -ang_fin * ease_in(u), lift * math.sin(min(1, u * 1.5) * math.pi / 2)))
-        claves += [(ts + caida + 0.06, -ang_fin + math.radians(3), lift), (ts + caida + 0.12, -ang_fin, lift)]
-        for (tt, ang, zl) in claves:
-            emp.rotation_euler = (0, ang, 0); emp.location = piv + Vector((0, 0, zl))
-            emp.keyframe_insert("rotation_euler", frame=F(tt)); emp.keyframe_insert("location", frame=F(tt))
+            claves[k].append((ts + u * caida, -ang_fin * ease_in(u), 0.0, lift * math.sin(min(1, u * 1.5) * math.pi / 2)))
+        claves[k] += [(ts + caida + 0.06, -ang_fin + math.radians(3), 0.0, lift), (ts + caida + 0.12, -ang_fin, 0.0, lift)]
         eventos.append({"t": round(ts + caida, 4), "tipo": "cae", "k": k})
+        for j in range(k):                                    # empuja a las anteriores
+            _, aj, dxj, dzj = claves[j][-1]
+            claves[j].append((ts + caida * 0.75, aj, dxj, dzj))
+            claves[j].append((ts + caida + 0.10, aj, dxj - abanico, dzj))
+    for k in range(n):
+        for (tt, ang, dx, dz) in sorted(claves[k]):
+            emps[k].rotation_euler = (0, ang, 0); emps[k].location = pivs[k] + Vector((dx, 0, dz))
+            emps[k].keyframe_insert("rotation_euler", frame=F(tt)); emps[k].keyframe_insert("location", frame=F(tt))
 
     # ------------------------------------------------------------- gotas de zumo (líquido translúcido)
     m, nt, b = escena.material_base("Zumo")
