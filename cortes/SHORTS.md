@@ -1,5 +1,17 @@
 # Títulos, descripciones y estrategia (canal de cortes ASMR)
 
+## mc_caqui.mp4 (MasterCutter, 60 fps)
+**Title:** Giant Persimmon vs Knife 🔪 38 Cuts
+
+**Description:**
+38 cuts through a GIANT persimmon 🧡 Glossy, juicy and perfectly sliced… 🔊
+Have you ever tried it? 👇
+Like = 10 more cuts next time 👍 Comment what to cut next 👇
+
+#shorts #asmr #satisfying #oddlysatisfying #cutting #knife
+
+---
+
 ## mc_naranja.mp4 (MasterCutter, 60 fps)
 **Title:** Giant Orange vs Knife 🍊🔪 40 Cuts
 
