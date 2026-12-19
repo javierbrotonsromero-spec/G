@@ -1,0 +1,29 @@
+# #52 (Christmas batch #7): gold ball vs a snowman hole (round body, head on top and two stick-arm nubs, all inside the ball outline), round slab, dark ice-blue background with snow, 3/4 camera from above on the left (bell formula).
+name: gold_snowman
+series: Gold Ball vs 10 Textures
+number: 52
+seed: 52
+stage: {type: shapeplate, zc: 1.0, T: 0.2, A: 1.1, sides: 48, rot: 0, hole: 0.3, sink: 0.3, hole_rim: false, scale: 1.0, shape_rot: 0.0, centre: [0.0, 0.0], parts: [{c: [0.0, 0.0], r: 0.41}, {c: [0.0, 0.35], r: 0.12}, {poly: [[-0.46, 0.02], [-0.38, 0.02], [-0.38, 0.07], [-0.46, 0.07]]}, {poly: [[0.38, 0.02], [0.46, 0.02], [0.46, 0.07], [0.38, 0.07]]}]}
+softness_scale: 0.8
+object: {type: ball, radius: 0.47}
+levels: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+timing: {drop_height: 1.3, drop_speed: 0.6, lead: 0.3, step: 3.5, steps: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}
+jitter: {yaw: 8.0, tilt: 4.0, xy: 0.0}
+physics:
+  jelly: {memory: 1.0, yield_min: 0.2, alpha_end: 0.14, less_damping: 0.5, wobble: 1.0}
+  friction_scale: 0.05
+  straight: true
+camera: {focal_length: 76, location: [-1.25, -3.4, 3.85], target: [0.0, 0.0, 0.82]}
+gold: {color: "#F5BC45", edge: "#FFD88A", roughness: 0.11, roughness_var: 0.03}
+concrete: {relief_strength: 0.3, relief_scale: 40, pore_strength: 0.5, texture_scale: 3.0}
+lighting: {backdrop_z: -3.0, light_target: [0.0, 0.0, 1.1], hdri: hdri/studio_small_09_4k.hdr, background: "#0E2238", stars: {strength: 4.5, layers: [[1.5, 0.10], [4.0, 0.06], [9.0, 0.04]]}}
+text:
+  question: "Which one squeezes through the snowman?"
+meta:
+  title: "Can Soft Gold Squeeze Through a Snowman?"
+  description: "A heavy gold ball drops onto a floating round concrete slab with a snowman cut right through the middle, and the snowman is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the snowman, rocks for a moment and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and push into the head and the little stick arms, and the softest levels turn into a squishy gold jelly that gets squeezed through the snowman and drops out the other side into the icy, snowy night. Same ball, same drop height and same snowman every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?"
+  hashtags: "#shorts #satisfying #gold #physics #oddlysatisfying #3danimation"
+  max_hashtags: 6
+  pinned_comment: "Which level did you think would make it? 👇"
+render: {render_scale: 1.0, samples: 16, adaptive_threshold: 0.04}
+music: {enabled: true, level: 0.14, bpm: 72}
