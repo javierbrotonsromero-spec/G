@@ -51,6 +51,7 @@ stage:
     - - -0.25
       - 0.17
   radial: false
+  chips: 44
 softness_scale: 0.8
 object:
   type: ball
@@ -82,6 +83,7 @@ timing:
   - 1.1
   - 1.07
   - 1.43
+  dip: 0.045
 jitter:
   yaw: 8.0
   tilt: 4.0
@@ -151,16 +153,14 @@ camera:
   - 0
   - 0
   - 0.72
+  fstop: 2.8
+  drift: 2.0
 gold:
   color: '#F5BC45'
   edge: '#FFD88A'
-  roughness: 0.11
-  roughness_var: 0.03
-concrete:
-  relief_strength: 0.3
-  relief_scale: 40
-  pore_strength: 0.5
-  texture_scale: 3.0
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
 lighting:
   backdrop_z: -3.0
   light_target:
@@ -169,18 +169,20 @@ lighting:
   - 1.1
   hdri: hdri/studio_small_09_4k.hdr
   background: '#0C1C38'
-  stars:
-    strength: 4.5
-    layers:
-    - - 1.5
-      - 0.1
-    - - 4.0
-      - 0.06
-    - - 9.0
-      - 0.04
   under: 350
+  softbox: true
+  reflect: 1.3
+  glow:
+    at:
+    - 0.0
+    - 1.6
+    - -3.0
+    radius: 3.6
+    color: '#2A55A8'
+    strength: 0.16
 text:
   question: Which one squeezes through the tree?
+  pop: true
 meta:
   title: Can Soft Gold Fill a Christmas Tree?
   description: 'A heavy gold ball drops onto a floating round concrete slab with a real Christmas tree cut right through the middle, three pointy tiers and a little trunk included, and the tree is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the tree and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press into every branch, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and comes out the other side in the shape of the tree, falling into the snowy night. Same ball, same drop height and same tree every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
@@ -195,3 +197,18 @@ music:
   enabled: true
   level: 0.14
   bpm: 72
+concrete_hq:
+  set: concrete_floor_worn_001
+  tint: '#77716C'
+  tint_amount: 0.35
+  texture_scale: 0.8
+  brightness: 0.62
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.78
+snow:
+  count: 900

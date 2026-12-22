@@ -106,7 +106,13 @@ def sim_key(cfg, pct):
     if dough_cfg(cfg):
         keys["physics"] = dict(cfg["physics"], dough={k: v for k, v in dough_cfg(cfg).items() if k != "table"})
         keys["mat"] = dough_params(cfg, pct)
-    for f in ("bb/mpm.py", "bb/stages.py") if dough_cfg(cfg) else ("bb/plastic.py", "bb/stages.py"):
+        # only what the gold touches: the hole itself, not the looks of the slab
+        st = make(cfg)[0]
+        a = np.linspace(-0.6, 0.6, 61)
+        Q = np.stack(np.meshgrid(a, a), -1).reshape(-1, 2)
+        keys["stage"] = [round(st.zc, 5), round(st.T, 5), hashlib.sha1(np.round(st.d2(Q), 4).tobytes()).hexdigest()]
+        keys["timing"].pop("dip", None)
+    for f in ("bb/mpm.py",) if dough_cfg(cfg) else ("bb/plastic.py", "bb/stages.py"):
         with open(os.path.join(ROOT, f), "rb") as fh:
             keys[f] = hashlib.sha1(fh.read()).hexdigest()
     return hashlib.sha1(json.dumps(keys, sort_keys=True).encode()).hexdigest()[:10]
@@ -130,14 +136,19 @@ def dough_params(cfg, pct):
     return [float(np.exp(np.interp(pct, x, [math.log(max(v[i], 1e-3)) for _, v in t]))) for i in range(4)]
 
 
-def pack_meshes(Vs, Ts):
+def pack_meshes(Vs, Ts, As=()):
     vo, to = np.cumsum([0] + [len(v) for v in Vs]), np.cumsum([0] + [len(t) for t in Ts])
-    return dict(V=np.concatenate(Vs), T=np.concatenate(Ts), vo=vo, to=to)
+    out = dict(V=np.concatenate(Vs), T=np.concatenate(Ts), vo=vo, to=to)
+    if len(As):
+        out["A"] = np.concatenate(As)      # rest xyz + velocity xyz per vertex
+    return out
 
 
 def unpack_meshes(d):
     n = len(d["vo"]) - 1
     d["render"] = [d["V"][d["vo"][i]:d["vo"][i + 1]] for i in range(n)]
+    if "A" in d:
+        d["attr"] = [d["A"][d["vo"][i]:d["vo"][i + 1]] for i in range(n)]
     d["tris"] = [d["T"][d["to"][i]:d["to"][i + 1]] for i in range(n)]
     return d
 
@@ -157,19 +168,21 @@ def simulate_dough(cfg, li, pct, path, log=print):
     Vb, Tb = icosphere(6)
     Vb = (Vb * obj.R).astype(np.float32)
     n = int(round((tm["lead"] + tm["step"]) * fps))
-    Vs, Ts, imp, zmax = [], [], [], []
+    Vs, Ts, As, imp, zmax = [], [], [], [], []
     for f in range(n):
         if b.hit:
             V, T = b.skin(p.get("cell", 0.0125), p.get("blur", 1.6))
+            As.append(np.concatenate(b.attrs(V), 1).astype(np.float16))
         else:                                   # still falling: a perfect sphere
             V, T = Vb + np.array([0, 0, b.x[:, 2].mean()], np.float32), Tb
+            As.append(np.concatenate([Vb, np.tile(b.v.mean(0), (len(Vb), 1))], 1).astype(np.float16))
         Vs.append(V)
         Ts.append(T.astype(np.int32))
         zmax.append(float(np.percentile(b.x[:, 2], 99.9)))
         if zmax[-1] < -1.6:
             break
         imp.append(b.frame(fps, p.get("friction", 0.0)))
-    out = dict(pack_meshes(Vs, Ts), impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
+    out = dict(pack_meshes(Vs, Ts, As), impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
                nodes=np.array(len(b.x)), size=np.array(obj.size))
     np.savez(path, **out)
     log(f"  {pct:3d}% Soft: mu={mu:.0f} sy={sy:.0f} visc={visc:.0f} coh={coh:.1f}, {len(b.x)} particles, "
@@ -345,6 +358,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         else G.concrete(cfg["concrete"])
     mats = {"gold": G.gold(cfg["gold"]), "concrete": conc,
             "trim": G.trim(cfg["gold"])}
+    before_stage = set(bpy.data.objects)
     if cfg.get("level_overrides"):
         # one stage per level; only the current level's stage is rendered
         stages, groups, worlds = [], [], []
@@ -359,6 +373,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     else:
         stage.build(G, mats)
         groups = None
+    slab_objs = [(o, o.location.z) for o in bpy.data.objects if o not in before_stage and o.parent is None]
     s0 = sims[0]
     dough = "zmax" in s0       # remeshed every frame
     tris = s0["tris"][0] if dough else s0["tris"]
@@ -375,7 +390,31 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     scene = bpy.context.scene
     tl = timeline(cfg)
 
+    has_vel = dough and "attr" in s0      # blur from per-vertex velocities, object stays put
+    snow = Snow(G, cfg["snow"], len(tl), cfg["render"]["fps"]) if cfg.get("snow") else None
+    cam0, tgt0 = np.array(cfg["camera"]["location"], float), np.array(cfg["camera"]["target"], float)
+    drift = float(cfg["camera"].get("drift", 0.0))
+
+    def pose(f):
+        """slab spring, snow and the slow camera orbit of video frame f"""
+        li, k = tl[f]
+        if snow:
+            snow.update(f)
+        if cfg["timing"].get("dip"):
+            d = slab_dip(cfg, sims[li], cfg["levels"][li], k)
+            for o, z in slab_objs:
+                o.location.z = z + d
+        if drift:
+            a = math.radians(drift) * math.sin(2 * math.pi * f / len(tl))
+            r = cam0 - tgt0
+            r = np.array([r[0] * math.cos(a) - r[1] * math.sin(a), r[0] * math.sin(a) + r[1] * math.cos(a), r[2]])
+            import mathutils
+            studio.cam.location = tgt0 + r
+            studio.cam.rotation_euler = mathutils.Vector(-r).to_track_quat("-Z", "Y").to_euler()
+
     def centroid(li, k):
+        if has_vel:
+            return np.zeros(3)
         return sims[li]["render"][min(k, len(sims[li]["render"]) - 1)].mean(0)
 
     # object location keyframes -> Cycles motion blur on the fall
@@ -415,7 +454,14 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
                 X = SurfaceCleanup(T, len(X))(X, worlds[li], int(cfg["render"].get("cleanup", 14)), k / fps)
             me.clear_geometry()
             me.vertices.add(len(X))
-            me.vertices.foreach_set("co", (X - centroid(li, k)).astype(np.float32).ravel())
+            X = X - centroid(li, k)
+            X[:, 2] += slab_dip(cfg, sims[li], cfg["levels"][li], k)
+            me.vertices.foreach_set("co", X.astype(np.float32).ravel())
+            if has_vel:
+                A = sims[li]["attr"][k].astype(np.float32)
+                for nm, v in (("rest", A[:, :3]), ("velocity", A[:, 3:])):
+                    at = me.attributes.get(nm) or me.attributes.new(nm, "FLOAT_VECTOR", "POINT")
+                    at.data.foreach_set("vector", v.ravel())
             me.loops.add(3 * len(T))
             me.loops.foreach_set("vertex_index", T.astype(np.int32).ravel())
             me.polygons.add(len(T))
@@ -436,9 +482,10 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         li, k = still
         f = next((i for i, x in enumerate(tl) if x == (li, k)), 0)
         scene.frame_set(f)
+        pose(f)
         set_mesh(li, k)
-        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and not (
-            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1)))
+        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and (has_vel or not (
+            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1))))
         out = os.path.join(work, f"still_{li}_{k}.png")
         scene.render.filepath = out
         t0 = time.time()
@@ -452,11 +499,12 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             continue
         li, k = tl[f]
         scene.frame_set(f)
+        pose(f)
         set_mesh(li, k)
         # no motion blur on the frames touching a cut (it would smear the
         # object between two unrelated positions)
-        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and not (
-            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1)))
+        scene.render.use_motion_blur = bool(cfg["render"]["motion_blur"]) and (has_vel or not (
+            _is_cut(tl, f) or (f > 0 and _is_cut(tl, f - 1))))
         scene.render.filepath = out
         t0 = time.time()
         bpy.ops.render.render(write_still=True)
@@ -494,6 +542,69 @@ class SurfaceCleanup:
                 dd, nn = world.sdf_grad(X[m], t)
                 X[m] += (0.004 - dd)[:, None] * nn
         return X
+
+
+def slab_dip(cfg, sim, pct, k):
+    """floating slab: sinks on the blow and springs back (metres; harder gold hits harder)"""
+    amp = float(cfg["timing"].get("dip", 0.0))
+    if not amp:
+        return 0.0
+    t = (k - float(np.argmax(sim["impacts"] > 0.3))) / cfg["render"]["fps"]
+    if t <= 0:
+        return 0.0
+    return -amp * (1.15 - 0.6 * pct / 100) * math.exp(-t / 0.17) * math.sin(2 * math.pi * 2.9 * t)
+
+
+class Snow:
+    """falling flakes as one mesh with a velocity attribute (real motion blur and depth of
+    field); every flake falls a whole number of times during the video, so it loops"""
+
+    def __init__(self, G, p, n_frames, fps):
+        import bpy
+        from bb.meshgen import icosphere
+        rng = np.random.default_rng(int(p.get("seed", 3)))
+        n = int(p.get("count", 420))
+        self.N, self.fps = n_frames, fps
+        self.H, self.z0 = float(p.get("height", 7.0)), float(p.get("bottom", -2.9))
+        x0, x1, y0, y1 = p.get("box", [-2.6, 2.6, -2.2, 5.5])
+        self.xy = np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1)
+        r = np.hypot(self.xy[:, 0], self.xy[:, 1])
+        far = r < float(p.get("clear", 1.15))        # nothing falls through the slab
+        self.xy[far] *= (float(p.get("clear", 1.15)) / np.maximum(r[far], 0.05))[:, None] * rng.uniform(1, 1.4, (far.sum(), 1))
+        self.ph = rng.uniform(0, 1, n)
+        T = n_frames / fps
+        v = rng.uniform(*p.get("speed", [0.55, 1.2]), n)
+        self.turns = np.maximum(1, np.round(v * T / self.H))
+        self.sw, self.sa, self.sp = rng.integers(1, 5, n), rng.uniform(0.02, 0.12, n), rng.uniform(0, 6.28, n)
+        rad = rng.uniform(*p.get("radius", [0.004, 0.013]), n)
+        V, F = icosphere(2)
+        self.k = len(V)
+        self.off = (V[None] * rad[:, None, None] * rng.uniform(0.93, 1.07, (n, self.k, 1))).reshape(-1, 3)
+        F = (F[None] + (np.arange(n) * self.k)[:, None, None]).reshape(-1, 3)
+        m = bpy.data.materials.new("Snow")
+        t = G._NT(m)
+        o = t.n("ShaderNodeOutputMaterial", 300, 0)
+        e = t.n("ShaderNodeEmission", 0, 0, Strength=float(p.get("strength", 1.1)))
+        e.inputs["Color"].default_value = (*G.srgb(p.get("color", "#EEF4FF")), 1)
+        t.l(e.outputs[0], o.inputs["Surface"])
+        self.ob = G.mesh_object("Snow", self.off, F, m)
+        self.ob.visible_glossy = bool(p.get("reflect", False))
+        self.ob.visible_diffuse = self.ob.visible_shadow = False
+        self.vel = self.ob.data.attributes.new("velocity", "FLOAT_VECTOR", "POINT")
+
+    def pos(self, f):
+        u = f / self.N
+        z = self.z0 + self.H * ((self.ph - self.turns * u) % 1.0)
+        a = 2 * math.pi * self.sw * u + self.sp
+        return np.stack([self.xy[:, 0] + self.sa * np.sin(a), self.xy[:, 1] + self.sa * np.cos(a), z], 1)
+
+    def update(self, f):
+        P, Q = self.pos(f), self.pos(f + 0.01)
+        v = (Q - P) * 100 * self.fps
+        v[:, 2] = -self.turns * self.H / (self.N / self.fps)
+        self.ob.data.vertices.foreach_set("co", (np.repeat(P, self.k, 0) + self.off).astype(np.float32).ravel())
+        self.vel.data.foreach_set("vector", np.repeat(v, self.k, 0).astype(np.float32).ravel())
+        self.ob.data.update()
 
 
 def _fcurves(action):
@@ -639,6 +750,13 @@ def encode(cfg, sims, work, out_path):
         if im.size != (W, H):
             im = im.resize((W, H), Image.LANCZOS)
         lay, boxes = ov.layer(*labs[f])
+        age = next((j for j in range(6) if f - j > 0 and tl[f - j][0] != tl[f - j - 1][0]), None)
+        if cfg["text"].get("pop") and age is not None and tl[f][0] > 0:
+            # the new % lands with a small bounce
+            z = (0.80, 1.07, 1.10, 1.05, 1.02, 0.995)[age]
+            cy = cfg["text"]["label_y"] * H
+            lay = lay.transform((W, H), Image.AFFINE, (1 / z, 0, W / 2 * (1 - 1 / z), 0, 1 / z, cy * (1 - 1 / z)),
+                                resample=Image.BICUBIC)
         im = im.convert("RGBA")
         im.alpha_composite(lay)
         boxes_all.append(boxes)

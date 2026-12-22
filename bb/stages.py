@@ -334,8 +334,9 @@ class MoonPlateStage(PlateStage):
     taken out of one side, so roughly three quarters of the disc stays open.
     The countersink follows the same outline (exact 2-D SDF offset)."""
 
-    def __init__(self, bite=0.3, bite_off=0.42, bite_rot=0.0, hole_rim=True, **kw):
+    def __init__(self, bite=0.3, bite_off=0.42, bite_rot=0.0, hole_rim=True, chips=0, **kw):
         super().__init__(**kw)
+        self.chips = chips
         self.hole_rim = hole_rim
         self.rb, self.bo, self.brot = bite, bite_off, math.radians(bite_rot)
         self.bc = np.array([bite_off * math.cos(self.brot), bite_off * math.sin(self.brot)])
@@ -359,6 +360,30 @@ class MoonPlateStage(PlateStage):
             cut = (self.d2(P[:, :2]) - k * np.maximum(0.0, P[:, 2] - (top - self.ds))) / math.sqrt(1 + k * k)
             return np.maximum(d, -cut)
         return [f]
+
+    def _chips(self, g, V, z0, z1):
+        """little broken bits along the outer edges only (the hole stays clean)"""
+        from .meshgen import icosphere
+        rng = np.random.default_rng(11)
+        P, F = icosphere(2)
+        vs, fs, n = [], [], 0
+        L = len(V)
+        for _ in range(int(self.chips)):
+            u = rng.uniform(0, L)
+            i = int(u)
+            e = V[i] + (V[(i + 1) % L] - V[i]) * (u - i)
+            r = 0.008 + 0.03 * rng.uniform() ** 3
+            out = e / np.linalg.norm(e)
+            z = z1 if rng.uniform() < 0.55 else z0
+            c = np.array([*(e + out * r * rng.uniform(0.25, 0.6)), z + (1 if z == z1 else -1) * r * rng.uniform(0.2, 0.55)])
+            Q = P * (1 + rng.uniform(-0.16, 0.16, (len(P), 1))) * r * np.array([1, 1, 0.8])
+            a = math.atan2(out[1], out[0])
+            Q = np.stack([Q[:, 0], Q[:, 1] * rng.uniform(1.0, 2.2), Q[:, 2]], 1)
+            Q = np.stack([Q[:, 0] * math.cos(a) - Q[:, 1] * math.sin(a), Q[:, 0] * math.sin(a) + Q[:, 1] * math.cos(a), Q[:, 2]], 1)
+            vs.append(Q + c)
+            fs.append(F + n)
+            n += len(P)
+        return g.mesh_object("Chips", np.concatenate(vs), np.concatenate(fs), smooth=False)
 
     def _c0(self):
         return -self.bc / max(self.bo, 1e-6) * self.rh * 0.45
@@ -408,19 +433,35 @@ class MoonPlateStage(PlateStage):
         boo = body.modifiers.new("hole", "BOOLEAN")
         boo.operation = "DIFFERENCE"
         boo.object = cut
+        chips = self._chips(g, V, z0, z1) if self.chips else None
+        if chips:
+            bc = body.modifiers.new("chips", "BOOLEAN")
+            bc.operation = "DIFFERENCE"
+            bc.object = chips
+            bc.use_self = True
         bev = body.modifiers.new("bev", "BEVEL")
         bev.width = 0.008 if ex else self.bev
         bev.segments = 3
         bev.limit_method = "ANGLE"
         g.bake(body)
         bpy.data.objects.remove(cut)
+        if chips:
+            bpy.data.objects.remove(chips)
         _smooth_by_angle(body)
+        if self.chips:                   # no shading streaks across the big flat faces
+            wn = body.modifiers.new("wn", "WEIGHTED_NORMAL")
+            wn.keep_sharp = True
+            wn.weight = 100
+            g.bake(body)
         if self.hole_rim:
             _, rim = self.outline(self.rs - self.rh + 0.004, 160)
             for i in range(len(rim)):
                 a = np.array([*rim[i], z1 - 0.004])
                 b = np.array([*rim[(i + 1) % len(rim)], z1 - 0.004])
                 _capsule(g, f"HoleRim{i}", a, b, 0.011, mats["trim"], seg=12, rings=3)
+        if self.n >= 60 and not self.star:      # round slab: one true ring instead of rods
+            _torus(g, "Trim", self.A - 0.05, 0.011, z1 + 0.001, mats["trim"], seg=360)
+            return
         Vi = V * (1 - 0.035 / self.A)
         for i in range(n):
             a = np.array([*Vi[i], z1 + 0.002])

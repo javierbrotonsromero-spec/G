@@ -88,7 +88,39 @@ def gold(params=None, name="Gold"):
         b.inputs["Coat Roughness"].default_value = 0.05
     tc = t.n("ShaderNodeTexCoord", -900, 0)
     nz = t.n("ShaderNodeTexNoise", -650, 0, Scale=p["var_scale"], Detail=2.0, Roughness=0.5)
-    t.l(tc.outputs["Object"], nz.inputs["Vector"])
+    co = tc.outputs["Object"]
+    if p.get("wear"):
+        at = t.n("ShaderNodeAttribute", -900, -200, attribute_name="rest")
+        co = at.outputs["Vector"]
+        w = float(p["wear"])
+        # cast metal: very slight waviness that bends the reflections
+        n1 = t.n("ShaderNodeTexNoise", -650, -300, Scale=5.0, Detail=1.0)
+        # hairline polishing marks, in two directions
+        hs = []
+        for j, (sx, ry) in enumerate(((9.0, 0.5), (7.0, 1.9))):
+            mp = t.n("ShaderNodeMapping", -800, -500 - 200 * j)
+            mp.inputs["Rotation"].default_value = (0.4 * j, ry, 0.7 + 1.1 * j)
+            mp.inputs["Scale"].default_value = (sx, 230.0, 230.0)
+            t.l(co, mp.inputs["Vector"])
+            n2 = t.n("ShaderNodeTexNoise", -650, -500 - 200 * j, Scale=1.0, Detail=1.0)
+            t.l(mp.outputs["Vector"], n2.inputs["Vector"])
+            hs.append(n2)
+        t.l(co, n1.inputs["Vector"])
+        b1 = t.n("ShaderNodeBump", -350, -300)
+        b1.inputs["Strength"].default_value = 0.5 * w
+        b1.inputs["Distance"].default_value = 0.012
+        t.l(n1.outputs["Fac"], b1.inputs["Height"])
+        nrm = b1.outputs["Normal"]
+        for n2 in hs:
+            b2 = t.n("ShaderNodeBump", -150, -500)
+            b2.inputs["Strength"].default_value = 0.10 * w
+            b2.inputs["Distance"].default_value = 0.0006
+            t.l(n2.outputs["Fac"], b2.inputs["Height"])
+            t.l(nrm, b2.inputs["Normal"])
+            nrm = b2.outputs["Normal"]
+        t.l(nrm, b.inputs["Normal"])
+        nz.inputs["Detail"].default_value = 6.0
+    t.l(co, nz.inputs["Vector"])
     mr = t.n("ShaderNodeMapRange", -350, 0)
     mr.inputs["From Min"].default_value = 0.3
     mr.inputs["From Max"].default_value = 0.7
@@ -217,6 +249,7 @@ CONCRETE_HQ_DEFAULT = {
     "edge_radius": 0.004,               # rendered rounding of every edge (Bevel node)
     "dust": 0.12,                       # lighter dust on up-facing surfaces
     "tone_var": 0.18,                   # large-scale tone variation
+    "pores": 0.0,                       # air pockets of cast concrete (0..1)
 }
 
 
@@ -293,7 +326,55 @@ def concrete_hq(params=None, name="ConcreteHQ"):
     t.l(dz.outputs["Result"], dust.inputs["Factor"])
     t.l(alb.outputs["Result"], dust.inputs["A"])
     dust.inputs["B"].default_value = (0.75, 0.72, 0.68, 1.0)
-    t.l(dust.outputs["Result"], b.inputs["Base Color"])
+    pit = None
+    if p["pores"]:
+        for j, (sc, rmax) in enumerate(((9.0, 0.17), (24.0, 0.20))):
+            vo = t.n("ShaderNodeTexVoronoi", -1050, -800 - 250 * j)
+            vo.inputs["Scale"].default_value = sc
+            nd = t.n("ShaderNodeTexNoise", -1250, -800 - 250 * j, Scale=sc * 2.5, Detail=2.0)
+            t.l(tc.outputs["Object"], nd.inputs["Vector"])
+            wa = t.n("ShaderNodeMix", -1150, -900 - 250 * j)
+            wa.data_type = "RGBA"
+            wa.blend_type = "LINEAR_LIGHT"
+            wa.inputs["Factor"].default_value = 0.012
+            t.l(tc.outputs["Object"], wa.inputs["A"])
+            t.l(nd.outputs["Color"], wa.inputs["B"])
+            t.l(wa.outputs["Result"], vo.inputs["Vector"])
+            # each cell has its own pocket size; most have none
+            sx = t.n("ShaderNodeSeparateColor", -900, -900 - 250 * j)
+            t.l(vo.outputs["Color"], sx.inputs["Color"])
+            sz = t.n("ShaderNodeMapRange", -750, -900 - 250 * j)
+            sz.inputs["From Min"].default_value = 0.55
+            sz.inputs["To Min"].default_value = 0.001
+            sz.inputs["To Max"].default_value = rmax
+            t.l(sx.outputs["Red"], sz.inputs["Value"])
+            dv = t.n("ShaderNodeMath", -600, -800 - 250 * j, operation="DIVIDE")
+            t.l(vo.outputs["Distance"], dv.inputs[0])
+            t.l(sz.outputs["Result"], dv.inputs[1])
+            m1 = t.n("ShaderNodeMapRange", -450, -800 - 250 * j)
+            m1.interpolation_type = "SMOOTHSTEP"
+            m1.inputs["From Min"].default_value = 0.6
+            m1.inputs["From Max"].default_value = 1.05
+            t.l(dv.outputs[0], m1.inputs["Value"])       # 0 in the pocket, 1 outside
+            if pit is None:
+                pit = m1.outputs["Result"]
+            else:
+                mn = t.n("ShaderNodeMath", -250, -800, operation="MINIMUM")
+                t.l(pit, mn.inputs[0])
+                t.l(m1.outputs["Result"], mn.inputs[1])
+                pit = mn.outputs[0]
+        pk = t.n("ShaderNodeMapRange", -100, -800)
+        pk.inputs["To Min"].default_value = 1.0 - 0.62 * p["pores"]
+        t.l(pit, pk.inputs["Value"])
+        pm = t.n("ShaderNodeMix", 200, 700)
+        pm.data_type = "RGBA"
+        pm.blend_type = "MULTIPLY"
+        pm.inputs["Factor"].default_value = 1.0
+        t.l(dust.outputs["Result"], pm.inputs["A"])
+        t.l(pk.outputs["Result"], pm.inputs["B"])
+        t.l(pm.outputs["Result"], b.inputs["Base Color"])
+    else:
+        t.l(dust.outputs["Result"], b.inputs["Base Color"])
     # roughness
     rr = t.n("ShaderNodeMapRange", -700, 0)
     rr.inputs["To Min"].default_value = p["roughness"] - 0.12
@@ -313,7 +394,15 @@ def concrete_hq(params=None, name="ConcreteHQ"):
     bump.inputs["Distance"].default_value = 0.003
     t.l(disp.outputs["Color"], bump.inputs["Height"])
     t.l(bev.outputs["Normal"], bump.inputs["Normal"])
-    t.l(bump.outputs["Normal"], b.inputs["Normal"])
+    nout = bump.outputs["Normal"]
+    if pit is not None:
+        pb = t.n("ShaderNodeBump", 500, -350)
+        pb.inputs["Strength"].default_value = p["pores"]
+        pb.inputs["Distance"].default_value = 0.008
+        t.l(pit, pb.inputs["Height"])
+        t.l(nout, pb.inputs["Normal"])
+        nout = pb.outputs["Normal"]
+    t.l(nout, b.inputs["Normal"])
     t.l(b.outputs["BSDF"], out.inputs["Surface"])
     return m
 
@@ -321,6 +410,7 @@ def concrete_hq(params=None, name="ConcreteHQ"):
 def trim(params=None, name="Trim"):
     q = dict(GOLD_DEFAULT, **(params or {}))
     q["roughness"] = q["roughness"] + 0.04
+    q["wear"] = 0
     return gold(q, name)
 
 
@@ -439,6 +529,20 @@ class Studio:
         mix.inputs["B"].default_value = (*srgb(li["background"]), 1)
         nt.links.new(mix.outputs["Result"], bg.inputs["Color"])
         bg.inputs["Strength"].default_value = li["hdri_strength"]
+        if li.get("reflect"):
+            # what the gold mirrors: the untinted studio, brighter than what lights the scene
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            hs = nt.nodes.new("ShaderNodeHueSaturation")
+            hs.inputs["Saturation"].default_value = 0.6
+            nt.links.new(env.outputs["Color"], hs.inputs["Color"])
+            b2 = nt.nodes.new("ShaderNodeBackground")
+            b2.inputs["Strength"].default_value = li["reflect"]
+            nt.links.new(hs.outputs["Color"], b2.inputs["Color"])
+            ms = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(lp.outputs["Is Glossy Ray"], ms.inputs["Fac"])
+            nt.links.new(bg.outputs[0], ms.inputs[1])
+            nt.links.new(b2.outputs[0], ms.inputs[2])
+            nt.links.new(ms.outputs[0], nt.nodes["World Output"].inputs["Surface"])
 
     def _backdrop(self):
         li = self.cfg["lighting"]
@@ -477,6 +581,19 @@ class Studio:
         ramp.color_ramp.elements[1].color = (*[x * li["backdrop_top"] for x in c], 1)
         t.l(mr.outputs["Result"], ramp.inputs["Fac"])
         t.l(ramp.outputs["Color"], b.inputs["Base Color"])
+        gl = li.get("glow")
+        if gl:  # soft pool of light behind the slab: depth, and the hole reads against it
+            sub = t.n("ShaderNodeVectorMath", -400, 300, operation="DISTANCE")
+            t.l(geo.outputs["Position"], sub.inputs[0])
+            sub.inputs[1].default_value = gl["at"]
+            g2 = t.n("ShaderNodeMapRange", -200, 300)
+            g2.interpolation_type = "SMOOTHERSTEP"
+            g2.inputs["From Max"].default_value = gl["radius"]
+            g2.inputs["To Min"].default_value = gl["strength"]
+            g2.inputs["To Max"].default_value = 0.0
+            t.l(sub.outputs["Value"], g2.inputs["Value"])
+            b.inputs["Emission Color"].default_value = (*srgb(gl["color"]), 1)
+            t.l(g2.outputs["Result"], b.inputs["Emission Strength"])
         st = li.get("stars")
         if st:  # optional starfield: emissive Voronoi dots on the backdrop
             em = None
@@ -519,6 +636,10 @@ class Studio:
         ob.location = c["location"]
         d = mathutils.Vector(c["target"]) - mathutils.Vector(c["location"])
         ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+        if c.get("fstop"):
+            cam.dof.use_dof = True
+            cam.dof.aperture_fstop = c["fstop"]
+            cam.dof.focus_distance = d.length - c.get("focus_near", 0.25)
         self.scene.camera = ob
         self.cam = ob
 
@@ -529,6 +650,31 @@ class Studio:
         L.size, L.size_y = sx, sy
         L.energy = energy
         L.color = color
+        if self.cfg["lighting"].get("softbox"):
+            # real softbox: hot centre fading to the edges, no hard white squares on the gold
+            L.use_nodes = True
+            nt = L.node_tree
+            em = nt.nodes["Emission"]
+            ge = nt.nodes.new("ShaderNodeNewGeometry")
+            sp = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(ge.outputs["Parametric"], sp.inputs[0])
+            prev = None
+            for ax in ("X", "Y"):
+                pp = nt.nodes.new("ShaderNodeMath"); pp.operation = "PINGPONG"
+                pp.inputs[1].default_value = 0.5
+                nt.links.new(sp.outputs[ax], pp.inputs[0])
+                mr = nt.nodes.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"
+                mr.inputs["From Max"].default_value = 0.42
+                nt.links.new(pp.outputs[0], mr.inputs["Value"])
+                if prev is None:
+                    prev = mr.outputs["Result"]
+                else:
+                    mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY"
+                    nt.links.new(prev, mm.inputs[0]); nt.links.new(mr.outputs["Result"], mm.inputs[1])
+                    k = nt.nodes.new("ShaderNodeMath"); k.operation = "MULTIPLY"
+                    k.inputs[1].default_value = 2.6
+                    nt.links.new(mm.outputs[0], k.inputs[0])
+                    nt.links.new(k.outputs[0], em.inputs["Strength"])
         ob = bpy.data.objects.new(name, L)
         self.scene.collection.objects.link(ob)
         ob.location = loc

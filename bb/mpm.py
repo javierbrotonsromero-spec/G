@@ -233,6 +233,14 @@ class Dough:
         return _run(self.x, self.v, self.C, self.b, self.J, self.pm, self.pv, self.K, self.mu, self.sy, self.visc,
                     self.dx, 1 / fps / n, n, g, *self.slab, friction, 1.0, self.coh if self.hit else 0.0, self.plug if self.hit else 0.0)
 
+    def attrs(self, V, k=10):
+        """per skin vertex: rest position (the texture sticks to the gold) and velocity (motion blur)"""
+        from scipy.spatial import cKDTree
+        d, i = cKDTree(self.x).query(V, k=k)
+        w = 1.0 / (d + 0.4 * self.dx) ** 2
+        w /= w.sum(1, keepdims=True)
+        return (self.X[i] * w[..., None]).sum(1), (self.v[i] * w[..., None]).sum(1)
+
     def skin(self, cell=0.0125, blur=1.5):
         return skin(self.x, self.pv, cell, blur, self.V0, self.w)
 
