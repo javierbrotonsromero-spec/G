@@ -401,12 +401,15 @@ class MoonPlateStage(PlateStage):
         top = len(cv) - 1
         a = 1 + (L - 1) * m
         cf += [(a + j, a + (j + 1) % m, top) for j in range(m)]
+        ex = self.cutter(z0, z1) if hasattr(self, "cutter") else None
+        if ex:
+            cv, cf = ex
         cut = g.mesh_object("Cutter", cv, cf, smooth=False)
         boo = body.modifiers.new("hole", "BOOLEAN")
         boo.operation = "DIFFERENCE"
         boo.object = cut
         bev = body.modifiers.new("bev", "BEVEL")
-        bev.width = self.bev
+        bev.width = 0.008 if ex else self.bev
         bev.segments = 3
         bev.limit_method = "ANGLE"
         g.bake(body)
@@ -543,8 +546,9 @@ class ShapePlateStage(MoonPlateStage):
     all multiplied by `scale` and rotated by `shape_rot` degrees. `centre` must see the
     whole outline (star-shaped hole)."""
 
-    def __init__(self, parts=(), scale=1.0, shape_rot=0.0, centre=(0.0, 0.0), **kw):
+    def __init__(self, parts=(), scale=1.0, shape_rot=0.0, centre=(0.0, 0.0), radial=True, **kw):
         super().__init__(**kw)
+        self.radial = radial   # False: straight cut along the exact contour
         a = math.radians(shape_rot)
         self.R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
         self.parts = [dict(p) for p in parts]
@@ -566,6 +570,35 @@ class ShapePlateStage(MoonPlateStage):
             else:
                 d = np.minimum(d, e)
         return d * self.sc
+
+    def contour(self, m=900):
+        """dense outline of the hole, for any silhouette (not only star-shaped ones)"""
+        import contourpy
+        a = np.linspace(-0.75, 0.75, 601)
+        X, Y = np.meshgrid(a, a)
+        Z = self.d2(np.stack([X.ravel(), Y.ravel()], 1)).reshape(X.shape)
+        ls = contourpy.contour_generator(X, Y, Z).lines(0.0)
+        L = max(ls, key=len)[:-1]
+        if ((L[:, 0] * np.roll(L[:, 1], -1)) - (np.roll(L[:, 0], -1) * L[:, 1])).sum() < 0:
+            L = L[::-1]
+        # drop the points on straight runs, keep curves and corners
+        while True:
+            e0, e1 = L - np.roll(L, 1, 0), np.roll(L, -1, 0) - L
+            dev = np.abs(e0[:, 0] * e1[:, 1] - e0[:, 1] * e1[:, 0]) / (np.linalg.norm(np.roll(L, -1, 0) - np.roll(L, 1, 0), axis=1) + 1e-9)
+            drop = dev < 1.5e-4
+            drop[1::2] = False
+            if not drop.any():
+                return L
+            L = L[~drop]
+
+    def cutter(self, z0, z1):
+        if self.radial:
+            return None
+        L = self.contour()
+        n = len(L)
+        v = [(x, y, z0 - 0.2) for x, y in L] + [(x, y, z1 + 0.2) for x, y in L]
+        f = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        return v, f + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
 
     def _c0(self):
         return self.R @ self.cen

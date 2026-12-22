@@ -543,3 +543,9 @@ class Studio:
         self._area("Fill", li["fill_loc"], tgt, 3.0, li["fill"], (0.95, 0.95, 1.0))
         self._area("Top", (0.3, 0.6, 6.5), (0, 0, 1.0), 2.5, li["top"], (1.0, 0.97, 0.94))
         self._area("Rim", (2.8, 4.5, 4.0), tgt, 2.0, li["rim"], (1.0, 0.95, 0.95))
+        if li.get("under"):
+            # soft panels low in front of the slab: the camera looks down, so these are
+            # what the gold hanging under the slab reflects (its profile reads clearly)
+            for x, w, k in ((-1.5, 1.1, 1.0), (1.3, 0.8, 0.7)):
+                o = self._area("Under", (x, -2.3, -1.7), (0, 0, 0.35), (w, 1.7), li["under"] * k, (1.0, 0.95, 0.86))
+                o.visible_camera = False

@@ -103,7 +103,10 @@ def sim_key(cfg, pct):
     keys["softness_scale"] = cfg.get("softness_scale", 1.0)
     keys["pct"] = pct
     keys["fps"] = cfg["render"]["fps"]
-    for f in ("bb/plastic.py", "bb/stages.py"):
+    if dough_cfg(cfg):
+        keys["physics"] = dict(cfg["physics"], dough={k: v for k, v in dough_cfg(cfg).items() if k != "table"})
+        keys["mat"] = dough_params(cfg, pct)
+    for f in ("bb/mpm.py", "bb/stages.py") if dough_cfg(cfg) else ("bb/plastic.py", "bb/stages.py"):
         with open(os.path.join(ROOT, f), "rb") as fh:
             keys[f] = hashlib.sha1(fh.read()).hexdigest()
     return hashlib.sha1(json.dumps(keys, sort_keys=True).encode()).hexdigest()[:10]
@@ -116,12 +119,73 @@ def rot(yaw, tilt):
     return Rz @ Rx
 
 
+def dough_cfg(cfg):
+    return (cfg.get("physics") or {}).get("dough")
+
+
+def dough_params(cfg, pct):
+    """% Soft -> material (mu, sy, visc, coh), log-interpolated between the table rows"""
+    t = sorted((float(k), v) for k, v in dough_cfg(cfg)["table"].items())
+    x = [k for k, _ in t]
+    return [float(np.exp(np.interp(pct, x, [math.log(max(v[i], 1e-3)) for _, v in t]))) for i in range(4)]
+
+
+def pack_meshes(Vs, Ts):
+    vo, to = np.cumsum([0] + [len(v) for v in Vs]), np.cumsum([0] + [len(t) for t in Ts])
+    return dict(V=np.concatenate(Vs), T=np.concatenate(Ts), vo=vo, to=to)
+
+
+def unpack_meshes(d):
+    n = len(d["vo"]) - 1
+    d["render"] = [d["V"][d["vo"][i]:d["vo"][i + 1]] for i in range(n)]
+    d["tris"] = [d["T"][d["to"][i]:d["to"][i + 1]] for i in range(n)]
+    return d
+
+
+def simulate_dough(cfg, li, pct, path, log=print):
+    """bb/mpm.py: the gold is remeshed every frame (render/tris are per-frame lists)"""
+    from bb.meshgen import icosphere
+    from bb.mpm import Dough
+    p, tm, fps = dough_cfg(cfg), cfg["timing"], cfg["render"]["fps"]
+    stage, obj = make(cfg)
+    t0 = time.time()
+    mu, sy, visc, coh = dough_params(cfg, pct)
+    b = Dough(obj.R, p.get("dx", 0.026), mu, sy, visc=visc, coh=coh if coh > 0.01 else 0.0,
+              plug=p.get("plug", 200.0) if coh > 0.01 else 0.0)
+    b.place(stage.top + obj.R + tm["drop_height"], -tm["drop_speed"])
+    b.set_slab(stage.d2, stage.zc, stage.T)
+    Vb, Tb = icosphere(6)
+    Vb = (Vb * obj.R).astype(np.float32)
+    n = int(round((tm["lead"] + tm["step"]) * fps))
+    Vs, Ts, imp, zmax = [], [], [], []
+    for f in range(n):
+        if b.hit:
+            V, T = b.skin(p.get("cell", 0.0125), p.get("blur", 1.6))
+        else:                                   # still falling: a perfect sphere
+            V, T = Vb + np.array([0, 0, b.x[:, 2].mean()], np.float32), Tb
+        Vs.append(V)
+        Ts.append(T.astype(np.int32))
+        zmax.append(float(np.percentile(b.x[:, 2], 99.9)))
+        if zmax[-1] < -1.6:
+            break
+        imp.append(b.frame(fps, p.get("friction", 0.0)))
+    out = dict(pack_meshes(Vs, Ts), impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
+               nodes=np.array(len(b.x)), size=np.array(obj.size))
+    np.savez(path, **out)
+    log(f"  {pct:3d}% Soft: mu={mu:.0f} sy={sy:.0f} visc={visc:.0f} coh={coh:.1f}, {len(b.x)} particles, "
+        f"{len(Vs)} frames in {time.time() - t0:.0f}s")
+    return unpack_meshes(out)
+
+
 def simulate_level(cfg, li, pct, work, log=print):
     cfg = level_cfg(cfg, li)
     path = os.path.join(work, f"sim_{li:02d}_{pct:03d}_{sim_key(cfg, pct)}.npz" if cfg.get("level_overrides")
                         else f"sim_{pct:03d}_{sim_key(cfg, pct)}.npz")
     if os.path.exists(path):
-        return dict(np.load(path))
+        d = dict(np.load(path))
+        return unpack_meshes(d) if "vo" in d else d
+    if dough_cfg(cfg):
+        return simulate_dough(cfg, li, pct, path, log)
     tm = cfg["timing"]
     fps = cfg["render"]["fps"]
     stage, obj = make(cfg)
@@ -256,6 +320,13 @@ def sim_report(cfg, sims):
     fps = cfg["render"]["fps"]
     rows = []
     for pct, s in zip(cfg["levels"], sims):
+        if "zmax" in s:
+            z = s["zmax"]
+            hit = np.nonzero(s["impacts"] > 0.8)[0]
+            out = np.nonzero(z < 0.85)[0]
+            rows.append({"pct": pct, "nodes": int(s["nodes"]), "impact_frame": int(hit[0]) if len(hit) else None,
+                         "clear_frame": int(out[0]) if len(out) else None})
+            continue
         m = settle_metrics(s, fps) or {}
         m["pct"] = pct
         m["nodes"] = int(s["nodes"])
@@ -289,8 +360,9 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         stage.build(G, mats)
         groups = None
     s0 = sims[0]
-    tris = s0["tris"]
-    nv = s0["render"].shape[1]
+    dough = "zmax" in s0       # remeshed every frame
+    tris = s0["tris"][0] if dough else s0["tris"]
+    nv = len(s0["render"][0])
     me = bpy.data.meshes.new("GoldPiece")
     me.from_pydata([(0, 0, 0)] * nv, [], [tuple(map(int, t)) for t in tris])
     me.shade_smooth()
@@ -299,7 +371,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     bpy.context.scene.collection.objects.link(ob)
     sub = ob.modifiers.new("sub", "SUBSURF")
     sub.levels = 0
-    sub.render_levels = 1
+    sub.render_levels = 0 if dough else 1
     scene = bpy.context.scene
     tl = timeline(cfg)
 
@@ -333,9 +405,25 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         for gi, g in enumerate(groups):
             for o in g:
                 o.hide_render = o.hide_viewport = gi != li
-    smoother = SurfaceCleanup(tris, nv)
+    smoother = None if dough else SurfaceCleanup(tris, nv)
 
     def set_mesh(li, k):
+        if dough:
+            k = min(k, len(sims[li]["render"]) - 1)
+            X, T = sims[li]["render"][k].astype(np.float64), sims[li]["tris"][k]
+            if len(T) != len(sims[li]["tris"][0]):
+                X = SurfaceCleanup(T, len(X))(X, worlds[li], int(cfg["render"].get("cleanup", 14)), k / fps)
+            me.clear_geometry()
+            me.vertices.add(len(X))
+            me.vertices.foreach_set("co", (X - centroid(li, k)).astype(np.float32).ravel())
+            me.loops.add(3 * len(T))
+            me.loops.foreach_set("vertex_index", T.astype(np.int32).ravel())
+            me.polygons.add(len(T))
+            me.polygons.foreach_set("loop_start", np.arange(0, 3 * len(T), 3, dtype=np.int32))
+            me.update(calc_edges=True)
+            me.validate()
+            me.shade_smooth()
+            return
         X = sims[li]["render"][k].astype(np.float64)
         show_level(li)
         X = smoother(X, worlds[li], int(cfg["render"].get("cleanup", 10) + 34 * (pct_eff(cfg, li) / 100) ** 1.5), k / fps)
@@ -482,7 +570,10 @@ def synth_audio(cfg, sims, tl, path, sr=44100):
     out = np.zeros(n)
     rng = np.random.default_rng(5)
     for f, (li, k) in enumerate(tl):
-        amp = float(sims[li]["impacts"][k])
+        amp = float(sims[li]["impacts"][min(k, len(sims[li]["impacts"]) - 1)])
+        if "zmax" in sims[li]:      # dough: one splat, at the first contact
+            first = int(np.argmax(sims[li]["impacts"] > 0.3))
+            amp = 3.8 if k == first else 0.0
         if amp < 0.8:
             continue
         s = pct_eff(cfg, li) / 100
@@ -600,7 +691,7 @@ def object_coverage(cfg, sims):
     W, H = 540, 960
     li, k = timeline(cfg)[0]
     X = sims[li]["render"][k].astype(np.float64)
-    T = sims[li]["tris"]
+    T = sims[li]["tris"][k] if "zmax" in sims[li] else sims[li]["tris"]
     loc = np.array(c["location"], float)
     fwd = np.array(c["target"], float) - loc
     fwd /= np.linalg.norm(fwd)

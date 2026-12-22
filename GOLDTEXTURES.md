@@ -2,7 +2,7 @@
 
 Sistema reutilizable para generar Shorts verticales en los que un objeto de oro cae sobre un
 obstáculo de hormigón a 10 niveles de blandura (10 %…100 % Soft). Usa Blender 5 como módulo de
-Python (`pip install bpy==5.3.0 numpy pyyaml pillow`), Cycles en CPU y `ffmpeg`.
+Python (`pip install bpy==5.3.0 numpy pyyaml pillow numba scipy scikit-image contourpy`), Cycles en CPU y `ffmpeg`.
 
 ```bash
 python3 shorts.py shorts/ball_hole.yaml              # vídeo completo + comprobaciones + .txt

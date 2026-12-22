@@ -1,0 +1,197 @@
+# #54: gold ball vs a true Christmas-tree silhouette (3 tiers + trunk, whole outline inside the ball), solved with bb/mpm.py; small round slab, night blue + snow, 3/4 camera from above, light panels under the slab.
+name: gold_christmas_tree
+series: Gold Ball vs 10 Textures
+number: 54
+seed: 54
+stage:
+  type: shapeplate
+  zc: 1.0
+  T: 0.2
+  A: 0.8
+  sides: 48
+  rot: 0
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 1.0
+  shape_rot: -12.4
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - poly:
+    - - 0
+      - 0.465
+    - - 0.25
+      - 0.17
+    - - 0.165
+      - 0.17
+    - - 0.36
+      - -0.05
+    - - 0.25
+      - -0.05
+    - - 0.41
+      - -0.225
+    - - 0.13
+      - -0.225
+    - - 0.13
+      - -0.45
+    - - -0.13
+      - -0.45
+    - - -0.13
+      - -0.225
+    - - -0.41
+      - -0.225
+    - - -0.25
+      - -0.05
+    - - -0.36
+      - -0.05
+    - - -0.165
+      - 0.17
+    - - -0.25
+      - 0.17
+  radial: false
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 0.8
+  drop_speed: 0.6
+  lead: 0.3
+  step: 1.6
+  steps:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.2
+  - 1.4
+  - 1.2
+  - 1.1
+  - 1.03
+  - 1.0
+  - 1.37
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    dx: 0.028
+    table:
+      10:
+      - 200000.0
+      - 200000.0
+      - 50
+      - 0
+      20:
+      - 120000.0
+      - 70000.0
+      - 60
+      - 0
+      30:
+      - 70000.0
+      - 40000.0
+      - 80
+      - 0
+      40:
+      - 45000.0
+      - 24000.0
+      - 100
+      - 0
+      50:
+      - 11000.0
+      - 6000.0
+      - 250
+      - 42
+      60:
+      - 10000.0
+      - 5500.0
+      - 200
+      - 46
+      70:
+      - 9000.0
+      - 5000.0
+      - 160
+      - 50
+      80:
+      - 8000.0
+      - 4200.0
+      - 130
+      - 52
+      90:
+      - 7000.0
+      - 3500.0
+      - 100
+      - 54
+      100:
+      - 5500.0
+      - 2800.0
+      - 70
+      - 58
+    blur: 2.0
+camera:
+  focal_length: 86
+  location:
+  - -0.7
+  - -3.17
+  - 4.25
+  target:
+  - 0
+  - 0
+  - 0.72
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.11
+  roughness_var: 0.03
+concrete:
+  relief_strength: 0.3
+  relief_scale: 40
+  pore_strength: 0.5
+  texture_scale: 3.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#0C1C38'
+  stars:
+    strength: 4.5
+    layers:
+    - - 1.5
+      - 0.1
+    - - 4.0
+      - 0.06
+    - - 9.0
+      - 0.04
+  under: 350
+text:
+  question: Which one squeezes through the tree?
+meta:
+  title: Can Soft Gold Fill a Christmas Tree?
+  description: 'A heavy gold ball drops onto a floating round concrete slab with a real Christmas tree cut right through the middle, three pointy tiers and a little trunk included, and the tree is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the tree and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press into every branch, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and comes out the other side in the shape of the tree, falling into the snowy night. Same ball, same drop height and same tree every time, so the only thing that changes is how soft the gold is. Watch the moment it squeezes through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
