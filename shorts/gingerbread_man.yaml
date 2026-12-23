@@ -1,0 +1,321 @@
+# #56: gold ball vs a true gingerbread man; warm rounded-square slab, deep green with snow.
+name: gold_gingerbread_man
+series: Gold Ball vs 10 Textures
+number: 56
+seed: 56
+stage:
+  type: shapeplate
+  zc: 1.0
+  T: 0.2
+  A: 0.7
+  sides: 4
+  rot: 32.6
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 0.94
+  shape_rot: -12.4
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - c:
+    - 0
+    - 0.27
+    r: 0.19
+  - poly:
+    - - 0.345
+      - -0.085
+    - - 0.3843
+      - -0.0781
+    - - 0.4189
+      - -0.0581
+    - - 0.4446
+      - -0.0275
+    - - 0.4583
+      - 0.01
+    - - 0.4583
+      - 0.05
+    - - 0.4446
+      - 0.0875
+    - - 0.4189
+      - 0.1181
+    - - 0.3843
+      - 0.1381
+    - - 0.345
+      - 0.145
+    - - -0.345
+      - 0.145
+    - - -0.3843
+      - 0.1381
+    - - -0.4189
+      - 0.1181
+    - - -0.4446
+      - 0.0875
+    - - -0.4583
+      - 0.05
+    - - -0.4583
+      - 0.01
+    - - -0.4446
+      - -0.0275
+    - - -0.4189
+      - -0.0581
+    - - -0.3843
+      - -0.0781
+    - - -0.345
+      - -0.085
+  - poly:
+    - - -0.3092
+      - -0.2395
+    - - -0.3268
+      - -0.2811
+    - - -0.329
+      - -0.3262
+    - - -0.3157
+      - -0.3694
+    - - -0.2884
+      - -0.4053
+    - - -0.2504
+      - -0.4298
+    - - -0.2064
+      - -0.4398
+    - - -0.1616
+      - -0.4342
+    - - -0.1215
+      - -0.4136
+    - - -0.0908
+      - -0.3805
+    - - 0.1092
+      - -0.0705
+    - - 0.1268
+      - -0.0289
+    - - 0.129
+      - 0.0162
+    - - 0.1157
+      - 0.0594
+    - - 0.0884
+      - 0.0953
+    - - 0.0504
+      - 0.1198
+    - - 0.0064
+      - 0.1298
+    - - -0.0384
+      - 0.1242
+    - - -0.0785
+      - 0.1036
+    - - -0.1092
+      - 0.0705
+  - poly:
+    - - 0.0908
+      - -0.3805
+    - - 0.1215
+      - -0.4136
+    - - 0.1616
+      - -0.4342
+    - - 0.2064
+      - -0.4398
+    - - 0.2504
+      - -0.4298
+    - - 0.2884
+      - -0.4053
+    - - 0.3157
+      - -0.3694
+    - - 0.329
+      - -0.3262
+    - - 0.3268
+      - -0.2811
+    - - 0.3092
+      - -0.2395
+    - - 0.1092
+      - 0.0705
+    - - 0.0785
+      - 0.1036
+    - - 0.0384
+      - 0.1242
+    - - -0.0064
+      - 0.1298
+    - - -0.0504
+      - 0.1198
+    - - -0.0884
+      - 0.0953
+    - - -0.1157
+      - 0.0594
+    - - -0.129
+      - 0.0162
+    - - -0.1268
+      - -0.0289
+    - - -0.1092
+      - -0.0705
+  - poly:
+    - - -0.17
+      - 0.12
+    - - 0.17
+      - 0.12
+    - - 0.2
+      - -0.18
+    - - -0.2
+      - -0.18
+  radial: false
+  chips: 34
+  corner: 0.16
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 0.8
+  drop_speed: 0.6
+  lead: 0.2
+  step: 1.7
+  steps:
+  - 1.0
+  - 1.0
+  - 1.05
+  - 1.25
+  - 1.37
+  - 1.2
+  - 1.1
+  - 1.05
+  - 1.0
+  - 1.4
+  dip: 0.045
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    dx: 0.028
+    table:
+      10:
+      - 200000.0
+      - 200000.0
+      - 50
+      - 0
+      20:
+      - 120000.0
+      - 70000.0
+      - 60
+      - 0
+      30:
+      - 70000.0
+      - 40000.0
+      - 80
+      - 0
+      40:
+      - 56000.0
+      - 33000.0
+      - 100
+      - 0
+      50:
+      - 11000.0
+      - 6000.0
+      - 250
+      - 42
+      60:
+      - 10000.0
+      - 5500.0
+      - 200
+      - 46
+      70:
+      - 9000.0
+      - 5000.0
+      - 160
+      - 50
+      80:
+      - 8000.0
+      - 4200.0
+      - 130
+      - 52
+      90:
+      - 7000.0
+      - 3500.0
+      - 100
+      - 54
+      100:
+      - 5500.0
+      - 2800.0
+      - 70
+      - 58
+    blur: 2.0
+camera:
+  focal_length: 86
+  location:
+  - -0.7
+  - -3.17
+  - 4.25
+  target:
+  - 0
+  - 0
+  - 0.72
+  fstop: 2.8
+  drift: 2.0
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#0B2A1C'
+  under: 350
+  softbox: true
+  reflect: 1.3
+  glow:
+    at:
+    - 0.0
+    - 1.6
+    - -3.0
+    radius: 3.6
+    color: '#1F8A55'
+    strength: 0.13
+text:
+  question: Which one becomes the gingerbread man?
+  pop: true
+meta:
+  title: Can Soft Gold Become a Gingerbread Man?
+  description: 'A heavy gold ball drops onto a floating square concrete slab with a real gingerbread man cut right through the middle, round head, two arms and two legs included, and the whole cookie is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the gingerbread man, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press into the arms and legs, and the softest levels turn into a squishy gold dough that gets pushed through like a real cookie cutter and drops out the other side into the falling snow. Same ball, same drop height and same cookie every time, so the only thing that changes is how soft the gold is. Watch the moment the arms and legs fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
+concrete_hq:
+  set: concrete_floor_worn_001
+  tint: '#6B5A4C'
+  tint_amount: 0.55
+  texture_scale: 0.8
+  brightness: 0.55
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.78
+snow:
+  count: 800
+  seed: 21
