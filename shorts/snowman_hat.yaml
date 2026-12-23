@@ -13,7 +13,7 @@ stage:
   hole: 0.3
   sink: 0.3
   hole_rim: false
-  scale: 1.0
+  scale: 0.992
   shape_rot: 0
   centre:
   - 0.0
@@ -21,30 +21,48 @@ stage:
   parts:
   - c:
     - 0
-    - -0.165
-    r: 0.3
+    - -0.21
+    r: 0.25
   - c:
     - 0
-    - 0.17
-    r: 0.215
+    - 0.1
+    r: 0.165
   - poly:
-    - - -0.26
-      - 0.3
-    - - 0.26
-      - 0.3
-    - - 0.26
-      - 0.355
-    - - -0.26
-      - 0.355
+    - - -0.24
+      - 0.205
+    - - 0.24
+      - 0.205
+    - - 0.24
+      - 0.275
+    - - -0.24
+      - 0.275
   - poly:
-    - - -0.155
-      - 0.32
-    - - 0.155
-      - 0.32
-    - - 0.155
-      - 0.44
-    - - -0.155
-      - 0.44
+    - - -0.14
+      - 0.25
+    - - 0.14
+      - 0.25
+    - - 0.14
+      - 0.45
+    - - -0.14
+      - 0.45
+  - poly:
+    - - -0.41
+      - 0.07
+    - - -0.37
+      - 0.155
+    - - -0.1
+      - 0.01
+    - - -0.14
+      - -0.085
+  - poly:
+    - - 0.41
+      - 0.07
+    - - 0.37
+      - 0.155
+    - - 0.1
+      - 0.01
+    - - 0.14
+      - -0.085
   radial: false
   chips: 40
   corner: 0.0
@@ -182,7 +200,7 @@ text:
   pop: true
 meta:
   title: Can Soft Gold Become a Snowman?
-  description: 'A heavy gold ball drops onto a dark floating octagonal concrete slab with a real snowman cut right through the middle, two round snowballs and a little top hat included, and the whole snowman is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the snowman, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press into the hat, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and drops out the other side as a long golden snowman, falling through the icy night. Same ball, same drop height and same snowman every time, so the only thing that changes is how soft the gold is. Watch the moment the hat fills up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  description: 'A heavy gold ball drops onto a dark floating octagonal concrete slab with a real snowman cut right through the middle, two round snowballs, a top hat and two little stick arms included, and the whole snowman is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the snowman, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press into the hat and the arms, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and drops out the other side as a long golden snowman, falling through the icy night. Same ball, same drop height and same snowman every time, so the only thing that changes is how soft the gold is. Watch the moment the arms fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
   hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
   max_hashtags: 6
   pinned_comment: Which level did you think would make it? 👇
