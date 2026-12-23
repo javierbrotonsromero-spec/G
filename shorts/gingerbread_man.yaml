@@ -196,6 +196,7 @@ jitter:
   xy: 0.0
 physics:
   dough:
+    extrude_from: 50
     dx: 0.028
     table:
       10:

@@ -91,3 +91,12 @@ Copia un YAML de `shorts/` y cambia solo lo necesario:
   vídeo, así que el último fotograma enlaza con el primero (misma cámara y misma caída).
 * Rótulo "XX% Soft" arriba (≈14 % de la altura) y pregunta solo durante el primer nivel. Todo
   queda fuera del 15 % inferior y de la franja derecha.
+
+## Salida con la forma del agujero (`bb/extrude.py`)
+
+`physics.dough.extrude_from: 50` activa la extrusión limpia en los niveles que pasan
+(>= 50 %): el solver pone el impacto y el ritmo, y desde que el oro entra en el agujero
+la piel se funde con una pieza de volumen exacto (cojín sobre la losa que llena toda la
+figura + barra con su perfil + punta y techo redondeados). Los niveles atascados no cambian
+ni se vuelven a simular. Usarlo SIEMPRE en los vídeos nuevos: sin él sale una bola con tiras
+(#54 y #55 se entregaron así).

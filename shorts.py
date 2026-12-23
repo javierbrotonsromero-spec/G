@@ -104,7 +104,10 @@ def sim_key(cfg, pct):
     keys["pct"] = pct
     keys["fps"] = cfg["render"]["fps"]
     if dough_cfg(cfg):
-        keys["physics"] = dict(cfg["physics"], dough={k: v for k, v in dough_cfg(cfg).items() if k != "table"})
+        keys["physics"] = dict(cfg["physics"], dough={k: v for k, v in dough_cfg(cfg).items() if k not in ("table", "extrude_from")})
+        if pct >= dough_cfg(cfg).get("extrude_from", 101):
+            with open(os.path.join(ROOT, "bb/extrude.py"), "rb") as fh:
+                keys["extrude"] = hashlib.sha1(fh.read()).hexdigest()
         keys["mat"] = dough_params(cfg, pct)
         # only what the gold touches: the hole itself, not the looks of the slab
         st = make(cfg)[0]
@@ -169,7 +172,11 @@ def simulate_dough(cfg, li, pct, path, log=print):
     Vb = (Vb * obj.R).astype(np.float32)
     n = int(round((tm["lead"] + tm["step"]) * fps))
     Vs, Ts, As, imp, zmax = [], [], [], [], []
+    clean, snaps, above = pct >= p.get("extrude_from", 101), [], []
     for f in range(n):
+        if clean:
+            snaps.append((b.x.copy(), b.v.copy(), b.hit) if f == 0 or above[-1] > 0.75 else None)
+            above.append(float((b.x[:, 2] > stage.top).mean()))
         if b.hit:
             V, T = b.skin(p.get("cell", 0.0125), p.get("blur", 1.6))
             As.append(np.concatenate(b.attrs(V), 1).astype(np.float16))
@@ -182,12 +189,36 @@ def simulate_dough(cfg, li, pct, path, log=print):
         if zmax[-1] < -1.6:
             break
         imp.append(b.frame(fps, p.get("friction", 0.0)))
+    if clean:
+        Vs, Ts, As, zmax = extrude_frames(b, stage, obj, p, fps, n, snaps, above, Vs, Ts, As, zmax)
+        imp = (imp + [0.0] * n)[:len(Vs) - 1]
     out = dict(pack_meshes(Vs, Ts, As), impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
                nodes=np.array(len(b.x)), size=np.array(obj.size))
     np.savez(path, **out)
     log(f"  {pct:3d}% Soft: mu={mu:.0f} sy={sy:.0f} visc={visc:.0f} coh={coh:.1f}, {len(b.x)} particles, "
         f"{len(Vs)} frames in {time.time() - t0:.0f}s")
     return unpack_meshes(out)
+
+
+def extrude_frames(b, stage, obj, p, fps, n, snaps, above, Vs, Ts, As, zmax):
+    """replace the skins from the moment the gold enters the hole (bb/extrude.py)"""
+    from bb.extrude import Extrusion
+    above = above + [above[-1]] * (n - len(above))
+    E = Extrusion(stage.d2, stage.top, obj.R, above, fps, p.get("cell", 0.0125))
+    k1 = int(np.argmax(E.w > 0))
+    Vs, Ts, As, zmax = Vs[:k1], Ts[:k1], As[:k1], zmax[:k1]
+    for k in range(k1, n):
+        w = E.w[k]
+        if w < 1:
+            b.x, b.v = snaps[k][:2]
+        V, T = E.skin(k, b.x, b.pv, p.get("blur", 1.6), b.w)
+        a = b.attrs(V) if w < 1 else (None, None)
+        As.append(np.concatenate(E.attrs(k, V, *a), 1).astype(np.float16))
+        Vs.append(V); Ts.append(T)
+        zmax.append(float(V[:, 2].max()))
+        if zmax[-1] < -1.6:
+            break
+    return Vs, Ts, As, zmax
 
 
 def simulate_level(cfg, li, pct, work, log=print):
