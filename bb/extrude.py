@@ -57,13 +57,18 @@ class Extrusion:
         k0 = int(np.argmax(self.e <= 0)) if (self.e <= 0).any() else n
         Lend = V * (1 - 2 * CAP) / self.A
         v0 = (Lend - L[max(k0 - 3, 0)]) * fps / min(3, max(k0, 1))
+        # the last gold enters between two frames: start the fall at that instant
+        late = 0.0
+        if 0 < k0 < n and up[k0 - 1] > up[k0]:
+            late = float(np.clip((CAP - up[k0]) / (up[k0 - 1] - up[k0]), 0, 1))
+        v0 = max(v0, (Lend - L[max(k0 - 1, 0)]) * fps / max(1 - late, 0.2) if late < 0.8 else v0)
         self.drop = np.zeros(n)
         for k in range(n):
             if k < k0:
                 self.zf[k] = ztop - L[k]
                 self.vz[k] = -(L[k] - L[max(k - 1, 0)]) * fps
             else:
-                t = (k - k0) / fps
+                t = (k - k0 + late) / fps
                 self.drop[k] = v0 * t + 0.5 * g * t * t
                 self.zf[k] = ztop - Lend - self.drop[k]
                 self.vz[k] = -(v0 + g * t)
