@@ -605,7 +605,7 @@ class Snow:
         self.ph = rng.uniform(0, 1, n)
         T = n_frames / fps
         v = rng.uniform(*p.get("speed", [0.55, 1.2]), n)
-        self.turns = np.maximum(1, np.round(v * T / self.H))
+        self.turns = np.where(v < 0, -1, 1) * np.maximum(1, np.round(np.abs(v) * T / self.H))   # speed < 0: bubbles rise
         self.sw, self.sa, self.sp = rng.integers(1, 5, n), rng.uniform(0.02, 0.12, n), rng.uniform(0, 6.28, n)
         rad = rng.uniform(*p.get("radius", [0.004, 0.013]), n)
         V, F = icosphere(2)
