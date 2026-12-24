@@ -249,6 +249,7 @@ CONCRETE_HQ_DEFAULT = {
     "edge_radius": 0.004,               # rendered rounding of every edge (Bevel node)
     "dust": 0.12,                       # lighter dust on up-facing surfaces
     "tone_var": 0.18,                   # large-scale tone variation
+    "specular": 0.35,                   # sheen of the surface; low = deep black slabs
     "pores": 0.0,                       # air pockets of cast concrete (0..1)
 }
 
@@ -264,7 +265,7 @@ def concrete_hq(params=None, name="ConcreteHQ"):
     t = _NT(m)
     out = t.n("ShaderNodeOutputMaterial", 1000, 0)
     b = t.n("ShaderNodeBsdfPrincipled", 700, 0)
-    b.inputs["Specular IOR Level"].default_value = 0.35
+    b.inputs["Specular IOR Level"].default_value = p["specular"]
     tc = t.n("ShaderNodeTexCoord", -1500, 0)
     mp = t.n("ShaderNodeMapping", -1300, 0)
     mp.inputs["Scale"].default_value = (p["texture_scale"],) * 3

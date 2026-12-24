@@ -376,16 +376,17 @@ music:
 concrete_hq:
   set: concrete_wall_008
   tint: '#141416'
-  tint_amount: 0.8
+  tint_amount: 0.95
   texture_scale: 0.8
-  brightness: 0.1
+  brightness: 0.06
   normal_strength: 1.8
   bump_strength: 1.0
   ao_strength: 1.0
   pores: 0.9
   dust: 0.0
   tone_var: 0.35
-  roughness: 0.78
+  roughness: 0.7
+  specular: 0.12
 snow:
   count: 620
   seed: 59
