@@ -612,14 +612,19 @@ class ShapePlateStage(MoonPlateStage):
                 d = np.minimum(d, e)
         return d * self.sc
 
-    def contour(self, m=900):
-        """dense outline of the hole, for any silhouette (not only star-shaped ones)"""
+    def contour(self, m=900, every=False):
+        """dense outline of the hole, for any silhouette (not only star-shaped ones);
+        every=True: the outlines of all the separate holes (e.g. two digits)"""
         import contourpy
         a = np.linspace(-0.75, 0.75, 601)
         X, Y = np.meshgrid(a, a)
         Z = self.d2(np.stack([X.ravel(), Y.ravel()], 1)).reshape(X.shape)
-        ls = contourpy.contour_generator(X, Y, Z).lines(0.0)
-        L = max(ls, key=len)[:-1]
+        ls = [l[:-1] for l in contourpy.contour_generator(X, Y, Z).lines(0.0) if len(l) > 20]
+        ls.sort(key=len, reverse=True)
+        return [self._tidy(l) for l in ls] if every else self._tidy(ls[0])
+
+    @staticmethod
+    def _tidy(L):
         if ((L[:, 0] * np.roll(L[:, 1], -1)) - (np.roll(L[:, 0], -1) * L[:, 1])).sum() < 0:
             L = L[::-1]
         # drop the points on straight runs, keep curves and corners
@@ -635,11 +640,13 @@ class ShapePlateStage(MoonPlateStage):
     def cutter(self, z0, z1):
         if self.radial:
             return None
-        L = self.contour()
-        n = len(L)
-        v = [(x, y, z0 - 0.2) for x, y in L] + [(x, y, z1 + 0.2) for x, y in L]
-        f = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-        return v, f + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        v, f = [], []
+        for L in self.contour(every=True):
+            n, o = len(L), len(v)
+            v += [(x, y, z0 - 0.2) for x, y in L] + [(x, y, z1 + 0.2) for x, y in L]
+            f += [tuple(range(o + n - 1, o - 1, -1)), tuple(range(o + n, o + 2 * n))]
+            f += [(o + i, o + (i + 1) % n, o + n + (i + 1) % n, o + n + i) for i in range(n)]
+        return v, f
 
     def _c0(self):
         return self.R @ self.cen
