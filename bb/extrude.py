@@ -35,7 +35,8 @@ def pillow(d, cell):
 
 
 class Extrusion:
-    def __init__(self, d2, ztop, R, frac_above, fps, cell, inset=0.006, g=9.81):
+    def __init__(self, d2, ztop, R, frac_above, fps, cell, inset=0.006, g=9.81, settle=0.0):
+        self.settle = settle        # > 0: the round top gives way to the figure earlier (separate holes)
         self.cell, self.ztop, self.R = cell, ztop, R
         self.V = V = 4 / 3 * np.pi * R ** 3
         a = np.arange(-int(0.95 / cell), int(0.95 / cell) + 1) * cell
@@ -86,6 +87,8 @@ class Extrusion:
         rc = 1.12 * self.R * e ** (1 / 3)
         a, b = self.r - rc, self.D - 0.075 * e ** 0.6
         q = np.clip(0.5 + 0.5 * (b - a) / 0.10, 0, 1)
+        if self.settle:
+            q = q * _smooth(0.25 * self.settle, self.settle, e)
         d = b * (1 - q) + a * q - 0.10 * q * (1 - q) * min(1.0, 3 * e)
         d = np.minimum(d, self.D)
         hi = self.ztop + pillow(d, c) * (V * (CAP + (1 - CAP) * e))

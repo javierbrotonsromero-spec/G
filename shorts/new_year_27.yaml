@@ -263,6 +263,7 @@ jitter:
 physics:
   dough:
     extrude_from: 50
+    settle: 0.5
     dx: 0.028
     table:
       '10':

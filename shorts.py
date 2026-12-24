@@ -204,7 +204,7 @@ def extrude_frames(b, stage, obj, p, fps, n, snaps, above, Vs, Ts, As, zmax):
     """replace the skins from the moment the gold enters the hole (bb/extrude.py)"""
     from bb.extrude import Extrusion
     above = above + [above[-1]] * (n - len(above))
-    E = Extrusion(stage.d2, stage.top, obj.R, above, fps, p.get("cell", 0.0125))
+    E = Extrusion(stage.d2, stage.top, obj.R, above, fps, p.get("cell", 0.0125), settle=p.get("settle", 0.0))
     k1 = int(np.argmax(E.w > 0))
     Vs, Ts, As, zmax = Vs[:k1], Ts[:k1], As[:k1], zmax[:k1]
     for k in range(k1, n):
