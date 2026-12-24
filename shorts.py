@@ -619,6 +619,13 @@ class Snow:
         e.inputs["Color"].default_value = (*G.srgb(p.get("color", "#EEF4FF")), 1)
         t.l(e.outputs[0], o.inputs["Surface"])
         self.ob = G.mesh_object("Snow", self.off, F, m)
+        cols = p.get("colors")                       # confetti: one material per colour
+        if cols:
+            for c in cols:
+                mc = m.copy()
+                next(x for x in mc.node_tree.nodes if x.type == "EMISSION").inputs["Color"].default_value = (*G.srgb(c), 1)
+                self.ob.data.materials.append(mc)
+            self.ob.data.polygons.foreach_set("material_index", np.repeat(rng.integers(1, len(cols) + 1, n), len(F) // n).astype(np.int32))
         self.ob.visible_glossy = bool(p.get("reflect", False))
         self.ob.visible_diffuse = self.ob.visible_shadow = False
         self.vel = self.ob.data.attributes.new("velocity", "FLOAT_VECTOR", "POINT")

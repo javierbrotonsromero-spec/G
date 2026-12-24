@@ -1,0 +1,341 @@
+# #61: gold ball vs an alarm clock at 12 (bells, feet, hands); blue-grey round slab, night blue with confetti.
+name: gold_midnight_clock
+series: Gold Ball vs 10 Textures
+number: 61
+seed: 61
+stage:
+  type: shapeplate
+  zc: 1.0
+  T: 0.12
+  A: 0.68
+  sides: 120
+  rot: 0
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 0.884
+  shape_rot: -12.4
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - c:
+    - 0
+    - -0.018000000000000085
+    r: 0.33
+  - poly:
+    - - -0.15
+      - -0.21800000000000008
+    - - -0.27
+      - -0.18800000000000008
+    - - -0.345
+      - -0.3980000000000001
+    - - -0.225
+      - -0.3980000000000001
+  - poly:
+    - - 0.15
+      - -0.21800000000000008
+    - - 0.27
+      - -0.18800000000000008
+    - - 0.345
+      - -0.3980000000000001
+    - - 0.225
+      - -0.3980000000000001
+  - poly:
+    - - -0.045
+      - 0.43199999999999994
+    - - 0.045
+      - 0.43199999999999994
+    - - 0.03
+      - 0.13199999999999992
+    - - 0.03
+      - -0.018000000000000085
+    - - -0.03
+      - -0.018000000000000085
+    - - -0.03
+      - 0.13199999999999992
+    op: sub
+  - c:
+    - 0
+    - -0.018000000000000085
+    r: 0.055
+    op: sub
+  - poly:
+    - - -0.11860266688536861
+      - 0.3930599555982789
+    - - -0.13290887370060248
+      - 0.4077185631801989
+    - - -0.1493031261142385
+      - 0.4201284123383649
+    - - -0.16748003022292732
+      - 0.4300583310632966
+    - - -0.18710098469514747
+      - 0.43732334375727633
+    - - -0.20780048827335307
+      - 0.44178811697974707
+    - - -0.22919294837084694
+      - 0.44336948045324964
+    - - -0.25087986393210165
+      - 0.4420379763683272
+    - - -0.27245724875343114
+      - 0.4378184081267794
+    - - -0.2935231569815939
+      - 0.43078937830121655
+    - - -0.3136851706045284
+      - 0.4210818244178538
+    - - -0.33256770945643405
+      - 0.40887657983814074
+    - - -0.34981902756563543
+      - 0.3944010051753879
+    - - -0.3651177655165055
+      - 0.37792475299672335
+    - - -0.3781789367673434
+      - 0.35975474470596924
+    - - -0.3887592364104309
+      - 0.3402294531786063
+    - - -0.3966615734821133
+      - 0.31971259765251914
+    - - -0.40173874239454077
+      - 0.29858636832677726
+    - - -0.40389616509724746
+      - 0.2772443068813582
+    - - -0.4030936528872825
+      - 0.2560839755402593
+    - - -0.39934615504870596
+      - 0.23549955123948058
+    - - -0.3927234803757125
+      - 0.21587448285651925
+    - - -0.38334899676687817
+      - 0.1975743482832944
+    - - -0.3713973331146314
+      - 0.18094004440172096
+  - poly:
+    - - 0.3713973331146314
+      - 0.18094004440172096
+    - - 0.38334899676687817
+      - 0.1975743482832944
+    - - 0.3927234803757125
+      - 0.21587448285651925
+    - - 0.39934615504870596
+      - 0.2354995512394806
+    - - 0.4030936528872825
+      - 0.2560839755402593
+    - - 0.40389616509724746
+      - 0.27724430688135826
+    - - 0.40173874239454077
+      - 0.29858636832677726
+    - - 0.3966615734821132
+      - 0.31971259765251914
+    - - 0.388759236410431
+      - 0.3402294531786063
+    - - 0.3781789367673433
+      - 0.35975474470596924
+    - - 0.3651177655165055
+      - 0.37792475299672335
+    - - 0.34981902756563543
+      - 0.3944010051753879
+    - - 0.33256770945643405
+      - 0.40887657983814074
+    - - 0.3136851706045284
+      - 0.4210818244178538
+    - - 0.2935231569815939
+      - 0.43078937830121655
+    - - 0.27245724875343114
+      - 0.4378184081267794
+    - - 0.25087986393210165
+      - 0.4420379763683272
+    - - 0.22919294837084697
+      - 0.44336948045324964
+    - - 0.20780048827335304
+      - 0.4417881169797471
+    - - 0.18710098469514752
+      - 0.4373233437572764
+    - - 0.1674800302229273
+      - 0.4300583310632966
+    - - 0.1493031261142385
+      - 0.4201284123383649
+    - - 0.1329088737006025
+      - 0.4077185631801989
+    - - 0.11860266688536861
+      - 0.3930599555982789
+  radial: false
+  chips: 30
+  corner: 0.0
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 0.8
+  drop_speed: 0.6
+  lead: 0.2
+  step: 1.7
+  steps:
+  - 1.0
+  - 1.0
+  - 1.05
+  - 1.15
+  - 1.5
+  - 1.4
+  - 1.3
+  - 1.25
+  - 1.2
+  - 1.45
+  dip: 0.045
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    extrude_from: 50
+    settle: 0.5
+    dx: 0.028
+    table:
+      '10':
+      - 200000.0
+      - 200000.0
+      - 50
+      - 0
+      '20':
+      - 120000.0
+      - 70000.0
+      - 60
+      - 0
+      '30':
+      - 70000.0
+      - 40000.0
+      - 80
+      - 0
+      '40':
+      - 56000.0
+      - 33000.0
+      - 100
+      - 0
+      '50':
+      - 2300.0
+      - 950.0
+      - 75
+      - 46
+      '60':
+      - 2150.0
+      - 890.0
+      - 69
+      - 48
+      '70':
+      - 2000.0
+      - 830.0
+      - 62
+      - 50
+      '80':
+      - 1800.0
+      - 760.0
+      - 55
+      - 52
+      '90':
+      - 1600.0
+      - 690.0
+      - 48
+      - 54
+      '100':
+      - 1400.0
+      - 620.0
+      - 42
+      - 58
+    blur: 2.0
+camera:
+  focal_length: 86
+  location:
+  - -0.7
+  - -3.17
+  - 4.25
+  target:
+  - 0
+  - 0
+  - 0.72
+  fstop: 2.8
+  drift: -2.0
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#040816'
+  under: 350
+  softbox: true
+  reflect: 1.3
+  glow:
+    at:
+    - 0.0
+    - 1.6
+    - -3.0
+    radius: 3.6
+    color: '#2A55C8'
+    strength: 0.15
+text:
+  question: Which one makes it before midnight?
+  pop: true
+meta:
+  title: Can Soft Gold Make It Before Midnight?
+  description: 'A heavy gold ball drops onto a floating round concrete slab with a real alarm clock cut right through the middle, two bells, two little feet and both hands pointing at 12 included, and the whole clock is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the clock, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the hole and press around the hands and into the bells, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and drops out the other side as a long golden clock, falling through the New Year confetti. Same ball, same drop height and same clock every time, so the only thing that changes is how soft the gold is. Watch the moment the bells fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
+concrete_hq:
+  set: concrete_wall_008
+  tint: '#5E6878'
+  tint_amount: 0.55
+  texture_scale: 0.8
+  brightness: 0.4
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.8
+  specular: 0.3
+snow:
+  count: 620
+  seed: 61
+  color: '#FFFFFF'
+  colors:
+  - '#FFD166'
+  - '#FF5C7A'
+  - '#5CC8FF'
+  - '#F4F6FF'
+  - '#B48CFF'
+  strength: 1.7
+  radius:
+  - 0.005
+  - 0.014
+  speed:
+  - 0.45
+  - 1.0
