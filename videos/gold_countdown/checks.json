@@ -215,7 +215,7 @@
   "hook_ok": true,
   "loop_mae_first_last": 8.34,
   "loop_similarity": 0.9673,
-  "typical_frame_to_frame_mae": 3.79,
+  "typical_frame_to_frame_mae": 3.8,
   "text_in_safe_zone": true
  },
  "text_issues": []
