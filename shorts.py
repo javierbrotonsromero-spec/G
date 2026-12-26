@@ -423,7 +423,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
 
     has_vel = dough and "attr" in s0      # blur from per-vertex velocities, object stays put
     snow = Snow(G, cfg["snow"], len(tl), cfg["render"]["fps"]) if cfg.get("snow") else None
-    burst = Burst(G, cfg["burst"], cfg["render"]["fps"]) if cfg.get("burst") else None
+    burst = Burst(G, cfg["burst"], cfg["render"]["fps"], mats["gold"]) if cfg.get("burst") else None
     cam0, tgt0 = np.array(cfg["camera"]["location"], float), np.array(cfg["camera"]["target"], float)
     drift = float(cfg["camera"].get("drift", 0.0))
 
@@ -652,7 +652,7 @@ class Burst:
     """fireworks of the finale: sparks that fly out, slow down, sink and burn out within
     `life` seconds, inside one level (so the video still loops)"""
 
-    def __init__(self, G, p, fps):
+    def __init__(self, G, p, fps, gold=None):
         import bpy
         from bb.meshgen import icosphere
         rng = np.random.default_rng(int(p.get("seed", 5)))
@@ -664,13 +664,16 @@ class Burst:
         self.t0 = np.repeat([b[0] / fps for b in B], n)
         self.c = np.repeat(np.array([b[1:] for b in B], float), n, 0)
         self.li = self.life * rng.uniform(0.7, 1.0, len(d))
-        V, F = icosphere(1)
+        V, F = icosphere(2 if p.get("beads") else 1)
         self.k = len(V)
         self.off = V[None] * rng.uniform(*p.get("radius", [0.006, 0.012]), (len(d), 1, 1))
         F = (F[None] + (np.arange(len(d)) * self.k)[:, None, None]).reshape(-1, 3)
         self.ob = G.mesh_object("Burst", self.off.reshape(-1, 3), F, None)
         cols = p.get("colors", ["#FFD27A"])
-        for c in cols:
+        if p.get("beads"):                               # little balls of the same gold
+            cols = ["gold"]
+            self.ob.data.materials.append(gold)
+        for c in cols if not p.get("beads") else []:
             m = bpy.data.materials.new("Spark")
             t = G._NT(m)
             o = t.n("ShaderNodeOutputMaterial", 300, 0)

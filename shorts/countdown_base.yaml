@@ -25,12 +25,11 @@ tweaks:            # wide numbers need stiffer gold to stay a ball; the last one
   9: {timing: {step: 2.4}}
 burst:           # golden confetti when the 1 drops
   level: 9
-  count: 150
+  beads: true
+  count: 75
   life: 0.62
   speed: 3.6
-  strength: 0.8
-  radius: [0.009, 0.018]
-  colors: ['#D98A00', '#F2B01E', '#B86A00']
+  radius: [0.014, 0.030]
   bursts:          # sim frame, x, y, z
   - [43, -0.5, 0.6, 1.1]
   - [46, 0.5, 0.6, 1.1]
