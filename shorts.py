@@ -483,8 +483,14 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     def set_mesh(li, k):
         show_level(li)
         if dough:
+            late = k - (len(sims[li]["render"]) - 1)
             k = min(k, len(sims[li]["render"]) - 1)
             X, T = sims[li]["render"][k].astype(np.float64), sims[li]["tris"][k]
+            fall = 0.0                   # the simulation stops once the gold is out: it goes on falling
+            if late > 0 and sims[li]["zmax"][-1] < 0:
+                fall = 9.81 * late / fps
+                v0 = float(sims[li]["attr"][k][:, 5].astype(np.float32).mean()) if has_vel else -6.0
+                X[:, 2] += v0 * late / fps - 0.5 * 9.81 * (late / fps) ** 2
             if len(T) != len(sims[li]["tris"][0]):
                 X = SurfaceCleanup(T, len(X))(X, worlds[li], int(cfg["render"].get("cleanup", 14)), k / fps)
             me.clear_geometry()
@@ -494,6 +500,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             me.vertices.foreach_set("co", X.astype(np.float32).ravel())
             if has_vel:
                 A = sims[li]["attr"][k].astype(np.float32)
+                A[:, 5] -= fall
                 for nm, v in (("rest", A[:, :3]), ("velocity", A[:, 3:])):
                     at = me.attributes.get(nm) or me.attributes.new(nm, "FLOAT_VECTOR", "POINT")
                     at.data.foreach_set("vector", v.ravel())
