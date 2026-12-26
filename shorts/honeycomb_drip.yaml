@@ -268,3 +268,40 @@ concrete_hq:
   roughness: 0.8
   specular: 0.3
 snow: null
+level_overrides:
+- physics:
+    dough:
+      blur: 2.0
+- physics:
+    dough:
+      blur: 2.0
+      table:
+        '20':
+        - 170000.0
+        - 130000.0
+        - 60
+        - 0
+- physics:
+    dough:
+      blur: 2.0
+      table:
+        '30':
+        - 110000.0
+        - 72000.0
+        - 80
+        - 0
+- physics:
+    dough:
+      blur: 2.0
+      table:
+        '40':
+        - 98000.0
+        - 63000.0
+        - 100
+        - 0
+- {}
+- {}
+- {}
+- {}
+- {}
+- {}

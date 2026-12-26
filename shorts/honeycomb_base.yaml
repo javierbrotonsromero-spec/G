@@ -21,3 +21,14 @@ physics:
 meta:
   title: Can Soft Gold Fill a Honeycomb?
   description: 'A heavy gold ball drops onto a floating dark concrete honeycomb with seven hexagon cells cut right through it, and the whole honeycomb is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the cells, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the hexagons, and the softest levels turn into a thick golden dough that pours into every cell at once like honey, fills the whole honeycomb and drops out the other side as seven golden hexagon bars. Same ball, same drop height and same honeycomb every time, so the only thing that changes is how soft the gold is. Watch the moment all seven cells fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+level_overrides:       # the levels that stay on top: smooth skin, stiff enough not to break through
+  - {physics: {dough: {blur: 2.0}}}
+  - {physics: {dough: {blur: 2.0, table: {'20': [170000.0, 130000.0, 60, 0]}}}}
+  - {physics: {dough: {blur: 2.0, table: {'30': [110000.0, 72000.0, 80, 0]}}}}
+  - {physics: {dough: {blur: 2.0, table: {'40': [98000.0, 63000.0, 100, 0]}}}}
+  - {}
+  - {}
+  - {}
+  - {}
+  - {}
+  - {}
