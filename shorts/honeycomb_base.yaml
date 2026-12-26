@@ -1,0 +1,23 @@
+# #63: gold ball vs a honeycomb of hexagonal holes. Read by tools/honeycomb_cfg.py.
+name: gold_honeycomb_drip
+number: 63
+seed: 63
+stage: {sides: 6, rot: 30, scale: 1.0, A: 0.72, chips: 14}
+timing: {step: 1.6, steps: [0.95, 0.95, 0.95, 1.05, 1.3, 1.2, 1.15, 1.1, 1.05, 1.3]}
+camera: {focal_length: 80, location: [0, -3.95, 3.75], target: [0, 0, 0.85], drift: 1.5}
+lighting: {background: '#F1E9DA'}
+text: {question: 'Which one fills the honeycomb?'}
+concrete_hq: {tint: '#6E6A68', tint_amount: 0.7, brightness: 0.5, dust: 0.0}
+physics:
+  dough:
+    blur: 0.9          # crisp hexagonal sticks
+    table:             # thicker dough than the countdown: the cells fill slower
+      '50': [2300.0, 950.0, 330, 24]
+      '60': [2150.0, 890.0, 290, 26]
+      '70': [2000.0, 830.0, 250, 28]
+      '80': [1800.0, 760.0, 210, 30]
+      '90': [1600.0, 690.0, 170, 34]
+      '100': [1400.0, 620.0, 130, 38]
+meta:
+  title: Can Soft Gold Fill a Honeycomb?
+  description: 'A heavy gold ball drops onto a floating dark concrete honeycomb with seven hexagon cells cut right through it, and the whole honeycomb is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the cells, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the hexagons, and the softest levels turn into a thick golden dough that pours into every cell at once like honey, fills the whole honeycomb and drops out the other side as seven golden hexagon bars. Same ball, same drop height and same honeycomb every time, so the only thing that changes is how soft the gold is. Watch the moment all seven cells fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'

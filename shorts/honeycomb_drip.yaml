@@ -1,0 +1,270 @@
+# #63: written by tools/honeycomb_cfg.py from honeycomb_base.yaml
+name: gold_honeycomb_drip
+series: Gold Ball vs 10 Textures
+number: 63
+seed: 63
+stage:
+  type: shapeplate
+  zc: 1.0
+  T: 0.12
+  A: 0.72
+  sides: 6
+  rot: 30
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 1.0
+  shape_rot: 0
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - poly:
+    - - -0.1068
+      - -0.139
+    - - -0.1738
+      - -0.023
+    - - -0.3078
+      - -0.023
+    - - -0.3748
+      - -0.139
+    - - -0.3078
+      - -0.2551
+    - - -0.1738
+      - -0.2551
+  - poly:
+    - - -0.1068
+      - 0.139
+    - - -0.1738
+      - 0.2551
+    - - -0.3078
+      - 0.2551
+    - - -0.3748
+      - 0.139
+    - - -0.3078
+      - 0.023
+    - - -0.1738
+      - 0.023
+  - poly:
+    - - 0.134
+      - -0.2781
+    - - 0.067
+      - -0.162
+    - - -0.067
+      - -0.162
+    - - -0.134
+      - -0.2781
+    - - -0.067
+      - -0.3941
+    - - 0.067
+      - -0.3941
+  - poly:
+    - - 0.134
+      - 0.0
+    - - 0.067
+      - 0.116
+    - - -0.067
+      - 0.116
+    - - -0.134
+      - 0.0
+    - - -0.067
+      - -0.116
+    - - 0.067
+      - -0.116
+  - poly:
+    - - 0.134
+      - 0.2781
+    - - 0.067
+      - 0.3941
+    - - -0.067
+      - 0.3941
+    - - -0.134
+      - 0.2781
+    - - -0.067
+      - 0.162
+    - - 0.067
+      - 0.162
+  - poly:
+    - - 0.3748
+      - -0.139
+    - - 0.3078
+      - -0.023
+    - - 0.1738
+      - -0.023
+    - - 0.1068
+      - -0.139
+    - - 0.1738
+      - -0.2551
+    - - 0.3078
+      - -0.2551
+  - poly:
+    - - 0.3748
+      - 0.139
+    - - 0.3078
+      - 0.2551
+    - - 0.1738
+      - 0.2551
+    - - 0.1068
+      - 0.139
+    - - 0.1738
+      - 0.023
+    - - 0.3078
+      - 0.023
+  radial: false
+  chips: 14
+  corner: 0.0
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 1.25
+  drop_speed: 0.6
+  lead: 0.3
+  step: 1.6
+  steps:
+  - 0.95
+  - 0.95
+  - 0.95
+  - 1.05
+  - 1.3
+  - 1.2
+  - 1.15
+  - 1.1
+  - 1.05
+  - 1.3
+  dip: 0.045
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    extrude_from: 50
+    settle: 0.0
+    dx: 0.028
+    table:
+      '10':
+      - 200000.0
+      - 200000.0
+      - 50
+      - 0
+      '20':
+      - 120000.0
+      - 70000.0
+      - 60
+      - 0
+      '30':
+      - 70000.0
+      - 40000.0
+      - 80
+      - 0
+      '40':
+      - 56000.0
+      - 33000.0
+      - 100
+      - 0
+      '50':
+      - 2300.0
+      - 950.0
+      - 330
+      - 24
+      '60':
+      - 2150.0
+      - 890.0
+      - 290
+      - 26
+      '70':
+      - 2000.0
+      - 830.0
+      - 250
+      - 28
+      '80':
+      - 1800.0
+      - 760.0
+      - 210
+      - 30
+      '90':
+      - 1600.0
+      - 690.0
+      - 170
+      - 34
+      '100':
+      - 1400.0
+      - 620.0
+      - 130
+      - 38
+    blur: 0.9
+camera:
+  focal_length: 80
+  location:
+  - 0
+  - -3.95
+  - 3.75
+  target:
+  - 0
+  - 0
+  - 0.85
+  fstop: 2.8
+  drift: 1.5
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#F1E9DA'
+  under: 350
+  softbox: true
+  reflect: 1.3
+  glow: null
+text:
+  question: Which one fills the honeycomb?
+  pop: true
+meta:
+  title: Can Soft Gold Fill a Honeycomb?
+  description: 'A heavy gold ball drops onto a floating dark concrete honeycomb with seven hexagon cells cut right through it, and the whole honeycomb is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the cells, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the hexagons, and the softest levels turn into a thick golden dough that pours into every cell at once like honey, fills the whole honeycomb and drops out the other side as seven golden hexagon bars. Same ball, same drop height and same honeycomb every time, so the only thing that changes is how soft the gold is. Watch the moment all seven cells fill up, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
+concrete_hq:
+  set: concrete_floor_worn_001
+  tint: '#6E6A68'
+  tint_amount: 0.7
+  texture_scale: 0.8
+  brightness: 0.5
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.8
+  specular: 0.3
+snow: null
