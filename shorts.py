@@ -478,6 +478,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
     smoother = None if dough else SurfaceCleanup(tris, nv)
 
     def set_mesh(li, k):
+        show_level(li)
         if dough:
             k = min(k, len(sims[li]["render"]) - 1)
             X, T = sims[li]["render"][k].astype(np.float64), sims[li]["tris"][k]
@@ -502,7 +503,6 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             me.shade_smooth()
             return
         X = sims[li]["render"][k].astype(np.float64)
-        show_level(li)
         X = smoother(X, worlds[li], int(cfg["render"].get("cleanup", 10) + 34 * (pct_eff(cfg, li) / 100) ** 1.5), k / fps)
         X = X - X.mean(0)
         me.vertices.foreach_set("co", X.ravel())
