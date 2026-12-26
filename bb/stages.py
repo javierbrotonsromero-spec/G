@@ -676,7 +676,7 @@ class WirePlateStage(ShapePlateStage):
 
     def build(self, g, mats):
         super().build(g, mats)
-        steel = g.gold({"color": "#C4CAD2", "edge": "#FFFFFF", "roughness": 0.16, "wear": 0}, "Wire")
+        steel = g.gold({"color": "#5E6670", "edge": "#C8CED6", "roughness": 0.2, "wear": 0}, "Wire")
         z, h = self.top - self.wr - 0.004, self.half + 0.03     # the ends run into the concrete
         for i, x in enumerate(self.wx):
             a, b = np.array([[x, -h], [x, h]]) @ self.R.T

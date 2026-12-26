@@ -2,7 +2,7 @@
 name: gold_egg_slicer
 number: 64
 seed: 64
-stage: {type: wireplate, sides: 4, rot: 0, shape_rot: 45, corner: 0.10, scale: 1.0, A: 0.64, half: 0.325, wires: 4, gap: 0.026, wire_r: 0.009, chips: 0}
+stage: {type: wireplate, sides: 4, rot: 0, shape_rot: 45, corner: 0.10, scale: 1.0, A: 0.64, half: 0.325, wires: 4, gap: 0.026, wire_r: 0.012, chips: 0}
 timing: {step: 1.6, steps: [0.95, 0.95, 0.95, 1.05, 1.3, 1.2, 1.15, 1.1, 1.05, 1.3]}
 camera: {focal_length: 80, location: [0, -3.95, 3.75], target: [0, 0, 0.85], drift: -1.5}
 lighting: {background: '#D9E4EA'}

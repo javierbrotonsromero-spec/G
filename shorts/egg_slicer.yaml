@@ -24,7 +24,7 @@ stage:
   half: 0.325
   wires: 4
   gap: 0.026
-  wire_r: 0.009
+  wire_r: 0.012
 softness_scale: 0.8
 object:
   type: ball
