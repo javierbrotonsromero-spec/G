@@ -652,7 +652,38 @@ class ShapePlateStage(MoonPlateStage):
         return self.R @ self.cen
 
 
-STAGES = {"plate": PlateStage, "moonplate": MoonPlateStage,
+class WirePlateStage(ShapePlateStage):
+    """Slab with one square opening (half side `half`) crossed by `wires` tight steel wires,
+    like an egg slicer: the gold only passes between them and leaves cut into slices.
+    The slab shows the whole opening; the gold meets the slots (gap `gap` under every wire)."""
+
+    def __init__(self, half=0.32, wires=5, gap=0.024, wire_r=0.009, **kw):
+        kw.pop("parts", None)
+        p = (2 * half + gap) / (wires + 1)          # pitch of the slices
+        x = -half + p * np.arange(wires + 1)
+        w = p - gap
+        slots = [{"poly": [[a, -half], [a + w, -half], [a + w, half], [a, half]]} for a in x]
+        super().__init__(parts=slots, **kw)
+        assert math.hypot(half, half) <= 0.47, "wider than the ball"
+        self.half, self.wr = half, wire_r
+        self.wx = [float(a - gap / 2) for a in x[1:]]
+
+    def cutter(self, z0, z1):
+        h = self.half
+        L = (np.array([[-h, -h], [h, -h], [h, h], [-h, h]]) @ self.R.T).tolist()
+        v = [(x, y, z0 - 0.2) for x, y in L] + [(x, y, z1 + 0.2) for x, y in L]
+        return v, [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+
+    def build(self, g, mats):
+        super().build(g, mats)
+        steel = g.gold({"color": "#C4CAD2", "edge": "#FFFFFF", "roughness": 0.16, "wear": 0}, "Wire")
+        z, h = self.top - self.wr - 0.004, self.half + 0.03     # the ends run into the concrete
+        for i, x in enumerate(self.wx):
+            a, b = np.array([[x, -h], [x, h]]) @ self.R.T
+            _capsule(g, f"Wire{i}", np.array([*a, z]), np.array([*b, z]), self.wr, steel)
+
+
+STAGES = {"wireplate": WirePlateStage, "plate": PlateStage, "moonplate": MoonPlateStage,
     "keyholeplate": KeyholePlateStage, "shapeplate": ShapePlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 

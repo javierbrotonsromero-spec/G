@@ -1,0 +1,37 @@
+# #64: gold ball vs a square opening crossed by steel wires (egg slicer). Read by tools/egg_slicer_cfg.py.
+name: gold_egg_slicer
+number: 64
+seed: 64
+stage: {type: wireplate, sides: 4, rot: 45, corner: 0.10, scale: 1.0, A: 0.64, half: 0.325, wires: 5, gap: 0.026, wire_r: 0.009, chips: 0}
+timing: {step: 1.6, steps: [0.95, 0.95, 0.95, 1.05, 1.3, 1.2, 1.15, 1.1, 1.05, 1.3]}
+camera: {focal_length: 80, location: [0, -3.95, 3.75], target: [0, 0, 0.85], drift: -1.5}
+lighting: {background: '#D9E4EA'}
+text: {question: 'Which one gets sliced?'}
+concrete_hq: {tint: '#D8D6D2', tint_amount: 0.7, brightness: 0.95, dust: 0.0}
+physics:
+  dough:
+    blur: 0.9
+    table:
+      '20': [170000.0, 130000.0, 60, 0]
+      '30': [130000.0, 85000.0, 80, 0]
+      '40': [110000.0, 70000.0, 100, 0]
+      '50': [2300.0, 950.0, 330, 24]
+      '60': [2150.0, 890.0, 290, 26]
+      '70': [2000.0, 830.0, 250, 28]
+      '80': [1800.0, 760.0, 210, 30]
+      '90': [1600.0, 690.0, 170, 34]
+      '100': [1400.0, 620.0, 130, 38]
+meta:
+  title: Can Steel Wires Slice Soft Gold?
+  description: 'A heavy gold ball drops onto a floating concrete frame strung with five tight steel wires, just like a giant egg slicer, and the whole opening is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the wires, bounces once and stays stuck on top because nothing can cut it. As the softness goes up, the gold starts to sag and press into the wires, and the softest levels turn into a thick golden dough that slides through all of them at once and drops out the other side as six perfect golden slices. Same ball, same drop height and same steel wires every time, so the only thing that changes is how soft the gold is. Watch the moment the wires go all the way through, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+level_overrides:
+  - {physics: {dough: {blur: 2.0}}}
+  - {physics: {dough: {blur: 2.0}}}
+  - {physics: {dough: {blur: 2.0}}}
+  - {physics: {dough: {blur: 2.0}}}
+  - {}
+  - {}
+  - {}
+  - {}
+  - {}
+  - {}
