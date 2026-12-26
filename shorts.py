@@ -423,6 +423,7 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
 
     has_vel = dough and "attr" in s0      # blur from per-vertex velocities, object stays put
     snow = Snow(G, cfg["snow"], len(tl), cfg["render"]["fps"]) if cfg.get("snow") else None
+    burst = Burst(G, cfg["burst"], cfg["render"]["fps"]) if cfg.get("burst") else None
     cam0, tgt0 = np.array(cfg["camera"]["location"], float), np.array(cfg["camera"]["target"], float)
     drift = float(cfg["camera"].get("drift", 0.0))
 
@@ -431,6 +432,8 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         li, k = tl[f]
         if snow:
             snow.update(f)
+        if burst:
+            burst.update(li, k)
         if cfg["timing"].get("dip"):
             d = slab_dip(cfg, sims[li], cfg["levels"][li], k)
             for o, z in slab_objs:
@@ -641,6 +644,57 @@ class Snow:
         v = (Q - P) * 100 * self.fps
         v[:, 2] = -self.turns * self.H / (self.N / self.fps)
         self.ob.data.vertices.foreach_set("co", (np.repeat(P, self.k, 0) + self.off).astype(np.float32).ravel())
+        self.vel.data.foreach_set("vector", np.repeat(v, self.k, 0).astype(np.float32).ravel())
+        self.ob.data.update()
+
+
+class Burst:
+    """fireworks of the finale: sparks that fly out, slow down, sink and burn out within
+    `life` seconds, inside one level (so the video still loops)"""
+
+    def __init__(self, G, p, fps):
+        import bpy
+        from bb.meshgen import icosphere
+        rng = np.random.default_rng(int(p.get("seed", 5)))
+        self.level, self.fps, self.life = int(p["level"]), fps, float(p.get("life", 0.7))
+        n, B = int(p.get("count", 150)), p["bursts"]            # [sim frame, x, y, z] each
+        d = rng.standard_normal((len(B) * n, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        self.v0 = d * float(p.get("speed", 3.2)) * rng.uniform(0.55, 1.0, (len(d), 1))
+        self.t0 = np.repeat([b[0] / fps for b in B], n)
+        self.c = np.repeat(np.array([b[1:] for b in B], float), n, 0)
+        self.li = self.life * rng.uniform(0.7, 1.0, len(d))
+        V, F = icosphere(1)
+        self.k = len(V)
+        self.off = V[None] * rng.uniform(*p.get("radius", [0.006, 0.012]), (len(d), 1, 1))
+        F = (F[None] + (np.arange(len(d)) * self.k)[:, None, None]).reshape(-1, 3)
+        self.ob = G.mesh_object("Burst", self.off.reshape(-1, 3), F, None)
+        cols = p.get("colors", ["#FFD27A"])
+        for c in cols:
+            m = bpy.data.materials.new("Spark")
+            t = G._NT(m)
+            o = t.n("ShaderNodeOutputMaterial", 300, 0)
+            e = t.n("ShaderNodeEmission", 0, 0, Strength=float(p.get("strength", 6.0)))
+            e.inputs["Color"].default_value = (*G.srgb(c), 1)
+            t.l(e.outputs[0], o.inputs["Surface"])
+            self.ob.data.materials.append(m)
+        ci = np.repeat(np.arange(len(B)) % len(cols), n * (len(F) // len(d)))
+        self.ob.data.polygons.foreach_set("material_index", ci.astype(np.int32))
+        self.ob.visible_diffuse = self.ob.visible_shadow = False
+        self.vel = self.ob.data.attributes.new("velocity", "FLOAT_VECTOR", "POINT")
+
+    def update(self, li, k):
+        t = k / self.fps - self.t0
+        on = (li == self.level) & (t >= 0) & (t < self.li)
+        self.ob.hide_render = not on.any()
+        if not on.any():
+            return
+        t = np.clip(t, 0, None)[:, None]
+        q = 4.5                                                    # air drag
+        P = self.c + self.v0 * (1 - np.exp(-q * t)) / q - [0, 0, 1.0] * t * t
+        v = self.v0 * np.exp(-q * t) - [0, 0, 2.0] * t
+        s = np.where(on, np.clip(1 - (t[:, 0] / self.li), 0, 1) ** 0.6, 0.0)[:, None, None]
+        self.ob.data.vertices.foreach_set("co", (P[:, None] + self.off * s).astype(np.float32).ravel())
         self.vel.data.foreach_set("vector", np.repeat(v, self.k, 0).astype(np.float32).ravel())
         self.ob.data.update()
 

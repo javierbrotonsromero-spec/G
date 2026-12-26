@@ -214,13 +214,13 @@ timing:
   - 1.0
   - 1.0
   - 1.0
-  - 1.1
-  - 1.5
-  - 1.35
+  - 1.05
   - 1.3
   - 1.25
-  - 1.25
-  - 1.5
+  - 1.2
+  - 1.3
+  - 1.35
+  - 1.9
   dip: 0.045
 jitter:
   yaw: 8.0
@@ -368,6 +368,29 @@ snow:
   - '#FFE9BF'
   - '#DCE6FF'
   - '#FFC04D'
+burst:
+  level: 9
+  count: 170
+  life: 0.62
+  speed: 3.4
+  strength: 5.0
+  colors:
+  - '#FFC24D'
+  - '#FFF0C8'
+  - '#FFB02E'
+  bursts:
+  - - 38
+    - -0.62
+    - 0.9
+    - 0.75
+  - - 41
+    - 0.66
+    - 0.9
+    - 1.0
+  - - 44
+    - 0.0
+    - 1.4
+    - 1.5
 level_overrides:
 - stage:
     parts:
@@ -750,6 +773,14 @@ level_overrides:
       - - -0.0407
         - 0.7
       op: sub
+  physics:
+    dough:
+      table:
+        '20':
+        - 160000.0
+        - 110000.0
+        - 60
+        - 0
 - stage:
     parts:
     - poly:
@@ -1037,6 +1068,14 @@ level_overrides:
       - - -0.0275
         - 0.7
       op: sub
+  physics:
+    dough:
+      table:
+        '30':
+        - 130000.0
+        - 85000.0
+        - 80
+        - 0
 - stage:
     parts:
     - poly:
@@ -1802,3 +1841,5 @@ level_overrides:
         - -0.4165
       - - 0.2068
         - -0.4165
+  timing:
+    step: 2.3

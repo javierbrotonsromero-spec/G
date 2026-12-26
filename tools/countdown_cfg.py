@@ -86,6 +86,9 @@ if __name__ == "__main__":
     cfg = deep_merge(base, extra)
     cfg["stage"]["parts"] = parts(10)
     cfg["level_overrides"] = [{"stage": {"parts": parts(10 - i)}} for i in range(10)]
+    for i, o in (extra.get("tweaks") or {}).items():             # per-level physics / timing
+        cfg["level_overrides"][int(i)].update(o)
+    cfg.pop("tweaks", None)
     with open(os.path.join(ROOT, "shorts/countdown.yaml"), "w") as fh:
         fh.write("# #62: written by tools/countdown_cfg.py from countdown_base.yaml\n")
         yaml.safe_dump(cfg, fh, sort_keys=False, allow_unicode=True, width=1000)

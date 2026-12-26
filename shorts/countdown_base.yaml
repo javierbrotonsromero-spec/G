@@ -4,7 +4,7 @@ number: 62
 seed: 62
 stage: {sides: 8, rot: 22.5, scale: 1.0, A: 0.74}
 timing:
-  steps: [1.0, 1.0, 1.0, 1.1, 1.5, 1.35, 1.3, 1.25, 1.25, 1.5]
+  steps: [1.0, 1.0, 1.0, 1.05, 1.3, 1.25, 1.2, 1.3, 1.35, 1.9]
 physics: {dough: {settle: 0.0}}
 camera: {location: [0, -3.1, 4.4], target: [0, 0, 0.72], drift: -2.0}
 lighting:
@@ -23,3 +23,18 @@ snow:
 meta:
   title: Can Soft Gold Survive the New Year Countdown?
   description: 'A heavy gold ball drops onto a floating concrete slab with a real number cut right through the middle, and every level is a new number of the New Year countdown: 10, 9, 8, all the way down to 1. The number is always smaller than the ball, and the gold gets softer with every second that passes, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the number 10, bounces once and stays stuck on top because there is no way it fits. As the countdown goes on, the gold starts to sag into the hole and press into every curve and corner, and the softest levels turn into a squishy gold dough that gets pushed through like a cookie cutter and drops out the other side as a long golden number, falling through the confetti. Same ball and same drop height every time, so only the softness and the number change. Watch the moment each number fills up, it is oddly satisfying every single time. Which number of the countdown was the most satisfying for you?'
+tweaks:            # wide numbers need stiffer gold to stay a ball; the last one needs time to drop out
+  1: {physics: {dough: {table: {'20': [160000.0, 110000.0, 60, 0]}}}}
+  2: {physics: {dough: {table: {'30': [130000.0, 85000.0, 80, 0]}}}}
+  9: {timing: {step: 2.3}}
+burst:
+  level: 9
+  count: 170
+  life: 0.62
+  speed: 3.4
+  strength: 5.0
+  colors: ['#FFC24D', '#FFF0C8', '#FFB02E']
+  bursts:          # sim frame, x, y, z
+  - [38, -0.62, 0.9, 0.75]
+  - [41, 0.66, 0.9, 1.0]
+  - [44, 0.0, 1.4, 1.5]
