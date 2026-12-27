@@ -114,6 +114,8 @@ def sim_key(cfg, pct):
         a = np.linspace(-0.6, 0.6, 61)
         Q = np.stack(np.meshgrid(a, a), -1).reshape(-1, 2)
         keys["stage"] = [round(st.zc, 5), round(st.T, 5), hashlib.sha1(np.round(st.d2(Q), 4).tobytes()).hexdigest()]
+        if getattr(st, "solver", None):
+            keys["solver"] = st.solver
         keys["timing"].pop("dip", None)
     for f in ("bb/mpm.py",) if dough_cfg(cfg) else ("bb/plastic.py", "bb/stages.py"):
         with open(os.path.join(ROOT, f), "rb") as fh:
@@ -167,7 +169,7 @@ def simulate_dough(cfg, li, pct, path, log=print):
     b = Dough(obj.R, p.get("dx", 0.026), mu, sy, visc=visc, coh=coh if coh > 0.01 else 0.0,
               plug=p.get("plug", 200.0) if coh > 0.01 else 0.0)
     b.place(stage.top + obj.R + tm["drop_height"], -tm["drop_speed"])
-    b.set_slab(stage.d2, stage.zc, stage.T)
+    b.set_slab(getattr(stage, "solve_d2", stage.d2), stage.zc, stage.T)
     Vb, Tb = icosphere(6)
     Vb = (Vb * obj.R).astype(np.float32)
     n = int(round((tm["lead"] + tm["step"]) * fps))
@@ -211,7 +213,9 @@ def extrude_frames(b, stage, obj, p, fps, n, snaps, above, Vs, Ts, As, zmax):
         w = E.w[k]
         if w < 1:
             b.x, b.v = snaps[k][:2]
-        V, T = E.skin(k, b.x, b.pv, p.get("blur", 1.6), b.w)
+        # solved with other holes than the drawn ones: only what is still on the slab is used
+        wt = b.w * (b.x[:, 2] > stage.top - 0.01) if getattr(stage, "solver", None) else b.w
+        V, T = E.skin(k, b.x, b.pv, p.get("blur", 1.6), wt)
         a = b.attrs(V) if w < 1 else (None, None)
         As.append(np.concatenate(E.attrs(k, V, *a), 1).astype(np.float16))
         Vs.append(V); Ts.append(T)

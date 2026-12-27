@@ -587,8 +587,11 @@ class ShapePlateStage(MoonPlateStage):
     all multiplied by `scale` and rotated by `shape_rot` degrees. `centre` must see the
     whole outline (star-shaped hole)."""
 
-    def __init__(self, parts=(), scale=1.0, shape_rot=0.0, centre=(0.0, 0.0), radial=True, **kw):
+    def __init__(self, parts=(), scale=1.0, shape_rot=0.0, centre=(0.0, 0.0), radial=True, solver=None, **kw):
         super().__init__(**kw)
+        # what the dough solver sees when the real holes are too fine for its grid: "solid"
+        # (hard gold cannot enter) or "slots" (gives the pace; the extrusion cuts the real holes)
+        self.solver = solver
         self.radial = radial   # False: straight cut along the exact contour
         a = math.radians(shape_rot)
         self.R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
@@ -611,6 +614,13 @@ class ShapePlateStage(MoonPlateStage):
             else:
                 d = np.minimum(d, e)
         return d * self.sc
+
+    def solve_d2(self, Q):
+        if self.solver == "solid":
+            return np.full(len(Q), 0.2)
+        if self.solver == "slots":
+            return WirePlateStage(half=0.325, wires=4, gap=0.026, shape_rot=45, radial=False).d2(Q)
+        return self.d2(Q)
 
     def contour(self, m=900, every=False):
         """dense outline of the hole, for any silhouette (not only star-shaped ones);

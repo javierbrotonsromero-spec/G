@@ -1,0 +1,360 @@
+# #65: written by tools/spaghetti_cfg.py from spaghetti_base.yaml
+name: gold_spaghetti
+series: Gold Ball vs 10 Textures
+number: 65
+seed: 65
+stage:
+  type: shapeplate
+  zc: 1.025
+  T: 0.07
+  A: 0.66
+  sides: 64
+  rot: 0
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 1.0
+  shape_rot: 0
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - c:
+    - -0.39
+    - 0.0
+    r: 0.053
+  - c:
+    - -0.325
+    - 0.1126
+    r: 0.053
+  - c:
+    - -0.26
+    - 0.2252
+    r: 0.053
+  - c:
+    - -0.195
+    - 0.3377
+    r: 0.053
+  - c:
+    - -0.325
+    - -0.1126
+    r: 0.053
+  - c:
+    - -0.26
+    - 0.0
+    r: 0.053
+  - c:
+    - -0.195
+    - 0.1126
+    r: 0.053
+  - c:
+    - -0.13
+    - 0.2252
+    r: 0.053
+  - c:
+    - -0.065
+    - 0.3377
+    r: 0.053
+  - c:
+    - -0.26
+    - -0.2252
+    r: 0.053
+  - c:
+    - -0.195
+    - -0.1126
+    r: 0.053
+  - c:
+    - -0.13
+    - 0.0
+    r: 0.053
+  - c:
+    - -0.065
+    - 0.1126
+    r: 0.053
+  - c:
+    - 0.0
+    - 0.2252
+    r: 0.053
+  - c:
+    - 0.065
+    - 0.3377
+    r: 0.053
+  - c:
+    - -0.195
+    - -0.3377
+    r: 0.053
+  - c:
+    - -0.13
+    - -0.2252
+    r: 0.053
+  - c:
+    - -0.065
+    - -0.1126
+    r: 0.053
+  - c:
+    - 0.0
+    - 0.0
+    r: 0.053
+  - c:
+    - 0.065
+    - 0.1126
+    r: 0.053
+  - c:
+    - 0.13
+    - 0.2252
+    r: 0.053
+  - c:
+    - 0.195
+    - 0.3377
+    r: 0.053
+  - c:
+    - -0.065
+    - -0.3377
+    r: 0.053
+  - c:
+    - 0.0
+    - -0.2252
+    r: 0.053
+  - c:
+    - 0.065
+    - -0.1126
+    r: 0.053
+  - c:
+    - 0.13
+    - 0.0
+    r: 0.053
+  - c:
+    - 0.195
+    - 0.1126
+    r: 0.053
+  - c:
+    - 0.26
+    - 0.2252
+    r: 0.053
+  - c:
+    - 0.065
+    - -0.3377
+    r: 0.053
+  - c:
+    - 0.13
+    - -0.2252
+    r: 0.053
+  - c:
+    - 0.195
+    - -0.1126
+    r: 0.053
+  - c:
+    - 0.26
+    - 0.0
+    r: 0.053
+  - c:
+    - 0.325
+    - 0.1126
+    r: 0.053
+  - c:
+    - 0.195
+    - -0.3377
+    r: 0.053
+  - c:
+    - 0.26
+    - -0.2252
+    r: 0.053
+  - c:
+    - 0.325
+    - -0.1126
+    r: 0.053
+  - c:
+    - 0.39
+    - 0.0
+    r: 0.053
+  radial: false
+  chips: 0
+  corner: 0.0
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 1.25
+  drop_speed: 0.6
+  lead: 0.3
+  step: 1.6
+  steps:
+  - 0.95
+  - 0.95
+  - 0.95
+  - 1.05
+  - 1.35
+  - 1.25
+  - 1.2
+  - 1.15
+  - 1.1
+  - 1.35
+  dip: 0.045
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    extrude_from: 50
+    settle: 0.0
+    dx: 0.028
+    table:
+      '10':
+      - 480000.0
+      - 92000.0
+      - 400
+      - 0
+      '20':
+      - 350000.0
+      - 80000.0
+      - 400
+      - 0
+      '30':
+      - 240000.0
+      - 50000.0
+      - 400
+      - 0
+      '40':
+      - 160000.0
+      - 29000.0
+      - 400
+      - 0
+      '50':
+      - 2300.0
+      - 950.0
+      - 330
+      - 24
+      '60':
+      - 2150.0
+      - 890.0
+      - 290
+      - 26
+      '70':
+      - 2000.0
+      - 830.0
+      - 250
+      - 28
+      '80':
+      - 1800.0
+      - 760.0
+      - 210
+      - 30
+      '90':
+      - 1600.0
+      - 690.0
+      - 170
+      - 34
+      '100':
+      - 1400.0
+      - 620.0
+      - 130
+      - 38
+    blur: 0.9
+camera:
+  focal_length: 80
+  location:
+  - 0
+  - -3.95
+  - 3.75
+  target:
+  - 0
+  - 0
+  - 0.85
+  fstop: 2.8
+  drift: 1.5
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#FBEDE2'
+  under: 350
+  softbox: true
+  reflect: 1.3
+  glow: null
+text:
+  question: Which one turns into spaghetti?
+  pop: true
+meta:
+  title: Can a Pasta Machine Turn Gold Into Spaghetti?
+  description: 'A heavy gold ball drops onto a floating round concrete plate drilled with 37 small round holes, just like the die of a pasta machine, and the whole pattern is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the plate, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the holes, and the softest levels turn into a thick golden dough that pushes through all of them at once and drops out the other side as 37 strands of golden spaghetti. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment all the strands come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
+concrete_hq:
+  set: concrete_floor_worn_001
+  tint: '#2F6B55'
+  tint_amount: 0.85
+  texture_scale: 0.8
+  brightness: 0.45
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.8
+  specular: 0.3
+snow: null
+level_overrides:
+- stage:
+    solver: solid
+  physics:
+    dough:
+      blur: 2.0
+- stage:
+    solver: solid
+  physics:
+    dough:
+      blur: 2.0
+- stage:
+    solver: solid
+  physics:
+    dough:
+      blur: 2.0
+- stage:
+    solver: solid
+  physics:
+    dough:
+      blur: 2.0
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots

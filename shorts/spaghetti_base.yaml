@@ -1,0 +1,38 @@
+# #65: gold ball vs a pasta machine die, a plate of small round holes. Read by tools/spaghetti_cfg.py.
+name: gold_spaghetti
+number: 65
+seed: 65
+stage: {type: shapeplate, sides: 64, rot: 0, shape_rot: 0, corner: 0.0, scale: 1.0, A: 0.66, T: 0.07, zc: 1.025, radial: false, chips: 0}
+timing: {step: 1.6, steps: [0.95, 0.95, 0.95, 1.05, 1.35, 1.25, 1.2, 1.15, 1.1, 1.35]}
+camera: {focal_length: 80, location: [0, -3.95, 3.75], target: [0, 0, 0.85], drift: 1.5}
+lighting: {background: '#FBEDE2'}
+text: {question: 'Which one turns into spaghetti?'}
+concrete_hq: {tint: '#2F6B55', tint_amount: 0.85, brightness: 0.45, dust: 0.0}
+physics:
+  dough:
+    blur: 0.9
+    table:
+      '10': [480000.0, 92000.0, 400, 0]
+      '20': [350000.0, 80000.0, 400, 0]
+      '30': [240000.0, 50000.0, 400, 0]
+      '40': [160000.0, 29000.0, 400, 0]
+      '50': [2300.0, 950.0, 330, 24]
+      '60': [2150.0, 890.0, 290, 26]
+      '70': [2000.0, 830.0, 250, 28]
+      '80': [1800.0, 760.0, 210, 30]
+      '90': [1600.0, 690.0, 170, 34]
+      '100': [1400.0, 620.0, 130, 38]
+meta:
+  title: Can a Pasta Machine Turn Gold Into Spaghetti?
+  description: 'A heavy gold ball drops onto a floating round concrete plate drilled with 37 small round holes, just like the die of a pasta machine, and the whole pattern is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the plate, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the holes, and the softest levels turn into a thick golden dough that pushes through all of them at once and drops out the other side as 37 strands of golden spaghetti. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment all the strands come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+level_overrides:
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
