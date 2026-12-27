@@ -2,11 +2,11 @@
 name: gold_fries
 number: 67
 seed: 67
-stage: {sides: 4, rot: 0, shape_rot: 45, A: 0.76, T: 0.09, zc: 1.015}
+stage: {sides: 4, rot: 0, shape_rot: 45, A: 0.6, T: 0.09, zc: 1.015}
 camera: {drift: 1.5}
-lighting: {background: '#FFF0C2'}
+lighting: {background: '#DCE6F2'}
 text: {question: 'Which one turns into fries?'}
-concrete_hq: {tint: '#C8321E', tint_amount: 0.92, brightness: 0.8}
+concrete_hq: {tint: '#C8321E', tint_amount: 0.92, brightness: 0.95}
 meta:
   title: Can a Fry Cutter Turn Gold Into French Fries?
   description: 'A heavy gold ball drops onto a floating square concrete plate cut into a grid of 25 small square holes, just like a french fry cutter, and the whole grid is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the grid, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag and press into the squares, and the softest levels turn into a thick golden dough that pushes through the whole grid at once and drops out the other side as 25 perfect golden fries. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment all the fries come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
