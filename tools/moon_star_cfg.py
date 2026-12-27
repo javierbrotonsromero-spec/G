@@ -9,8 +9,9 @@ base = yaml.safe_load(open(os.path.join(ROOT, "shorts/countdown.yaml")))
 for k in ("level_overrides", "burst"):
     base.pop(k)
 cfg = deep_merge(base, yaml.safe_load(open(os.path.join(ROOT, "shorts/moon_star_base.yaml"))))
-c, R, r = np.array([0.215, 0.0]), 0.195, 0.095
-a = np.radians(90 + 36 * np.arange(10))
+rot = cfg["stage"]["shape_rot"]   # the star keeps a tip pointing away from the camera
+c, R, r = np.array([0.225, 0.0]), 0.215, 0.105
+a = np.radians(90 - rot + 36 * np.arange(10))
 star = c + np.where(np.arange(10) % 2, r, R)[:, None] * np.stack([np.cos(a), np.sin(a)], 1)
 assert np.hypot(*star.T).max() <= 0.47, "wider than the ball"
 cfg["stage"]["parts"] = [
