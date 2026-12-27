@@ -176,7 +176,7 @@ lighting:
   reflect: 1.3
   glow: null
 text:
-  question: Which one makes the moon AND the star?
+  question: Which one makes both shapes?
   pop: true
 meta:
   title: Can Soft Gold Make a Moon and a Star at Once?
