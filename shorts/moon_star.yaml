@@ -1,0 +1,234 @@
+# #66: written by tools/moon_star_cfg.py from moon_star_base.yaml
+name: gold_moon_star
+series: Gold Ball vs 10 Textures
+number: 66
+seed: 66
+stage:
+  type: shapeplate
+  zc: 1.0
+  T: 0.12
+  A: 0.76
+  sides: 6
+  rot: 0
+  hole: 0.3
+  sink: 0.3
+  hole_rim: false
+  scale: 1.0
+  shape_rot: 0
+  centre:
+  - 0.0
+  - 0.0
+  parts:
+  - c:
+    - 0.0
+    - 0.0
+    r: 0.455
+  - c:
+    - 0.17
+    - 0.0
+    r: 0.355
+    op: sub
+  - poly:
+    - - 0.215
+      - 0.195
+    - - 0.1592
+      - 0.0769
+    - - 0.0295
+      - 0.0603
+    - - 0.1246
+      - -0.0294
+    - - 0.1004
+      - -0.1578
+    - - 0.215
+      - -0.095
+    - - 0.3296
+      - -0.1578
+    - - 0.3054
+      - -0.0294
+    - - 0.4005
+      - 0.0603
+    - - 0.2708
+      - 0.0769
+  radial: false
+  chips: 0
+  corner: 0.0
+softness_scale: 0.8
+object:
+  type: ball
+  radius: 0.47
+levels:
+- 10
+- 20
+- 30
+- 40
+- 50
+- 60
+- 70
+- 80
+- 90
+- 100
+timing:
+  drop_height: 1.25
+  drop_speed: 0.6
+  lead: 0.3
+  step: 1.6
+  steps:
+  - 0.95
+  - 0.95
+  - 0.95
+  - 1.05
+  - 1.35
+  - 1.25
+  - 1.2
+  - 1.15
+  - 1.1
+  - 1.35
+  dip: 0.045
+jitter:
+  yaw: 8.0
+  tilt: 4.0
+  xy: 0.0
+physics:
+  dough:
+    extrude_from: 50
+    settle: 0.0
+    dx: 0.028
+    table:
+      '10':
+      - 480000.0
+      - 92000.0
+      - 400
+      - 0
+      '20':
+      - 350000.0
+      - 80000.0
+      - 400
+      - 0
+      '30':
+      - 240000.0
+      - 50000.0
+      - 400
+      - 0
+      '40':
+      - 56000.0
+      - 33000.0
+      - 100
+      - 0
+      '50':
+      - 2300.0
+      - 950.0
+      - 330
+      - 24
+      '60':
+      - 2150.0
+      - 890.0
+      - 290
+      - 26
+      '70':
+      - 2000.0
+      - 830.0
+      - 250
+      - 28
+      '80':
+      - 1800.0
+      - 760.0
+      - 210
+      - 30
+      '90':
+      - 1600.0
+      - 690.0
+      - 170
+      - 34
+      '100':
+      - 1400.0
+      - 620.0
+      - 130
+      - 38
+    blur: 0.9
+camera:
+  focal_length: 80
+  location:
+  - 0
+  - -3.95
+  - 3.75
+  target:
+  - 0
+  - 0
+  - 0.85
+  fstop: 2.8
+  drift: -1.5
+gold:
+  color: '#F5BC45'
+  edge: '#FFD88A'
+  roughness: 0.13
+  roughness_var: 0.05
+  wear: 1.0
+lighting:
+  backdrop_z: -3.0
+  light_target:
+  - 0.0
+  - 0.0
+  - 1.1
+  hdri: hdri/studio_small_09_4k.hdr
+  background: '#F3EEDC'
+  under: 350
+  softbox: true
+  reflect: 1.3
+  glow: null
+text:
+  question: Which one makes the moon AND the star?
+  pop: true
+meta:
+  title: Can Soft Gold Make a Moon and a Star at Once?
+  description: 'A heavy gold ball drops onto a floating concrete plate with a crescent moon and a small star cut right through the middle, and the whole shape is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the moon, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the holes and press into the thin tips of the moon, and the softest levels turn into a thick golden dough that pushes through both cuts at the same time and drops out the other side as a golden crescent moon with its own little star. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment the moon and the star come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
+  hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
+  max_hashtags: 6
+  pinned_comment: Which level did you think would make it? 👇
+render:
+  render_scale: 1.0
+  samples: 16
+  adaptive_threshold: 0.04
+music:
+  enabled: true
+  level: 0.14
+  bpm: 72
+concrete_hq:
+  set: concrete_floor_worn_001
+  tint: '#4B3F86'
+  tint_amount: 0.88
+  texture_scale: 0.8
+  brightness: 0.5
+  normal_strength: 1.8
+  bump_strength: 1.0
+  ao_strength: 1.0
+  pores: 0.9
+  dust: 0.0
+  tone_var: 0.35
+  roughness: 0.8
+  specular: 0.3
+snow: null
+level_overrides:
+- physics:
+    dough:
+      blur: 2.0
+- physics:
+    dough:
+      blur: 2.0
+- physics:
+    dough:
+      blur: 2.0
+- physics:
+    dough:
+      blur: 2.0
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
+- stage:
+    solver: slots
