@@ -5,7 +5,7 @@ seed: 66
 stage: {type: shapeplate, sides: 6, rot: 0, shape_rot: -35, corner: 0.0, scale: 1.0, A: 0.76, T: 0.12, zc: 1.0, radial: false, chips: 0}
 timing: {step: 1.6, steps: [0.95, 0.95, 0.95, 1.05, 1.35, 1.25, 1.2, 1.15, 1.1, 1.35]}
 camera: {focal_length: 80, location: [0, -3.95, 3.75], target: [0, 0, 0.85], drift: -1.5}
-lighting: {background: '#F3EEDC'}
+lighting: {background: '#D6CBF2'}
 text: {question: 'Which one makes the moon AND the star?'}
 concrete_hq: {tint: '#4B3F86', tint_amount: 0.88, brightness: 0.5, dust: 0.0}
 physics:

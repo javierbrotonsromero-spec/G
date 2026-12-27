@@ -170,7 +170,7 @@ lighting:
   - 0.0
   - 1.1
   hdri: hdri/studio_small_09_4k.hdr
-  background: '#F3EEDC'
+  background: '#D6CBF2'
   under: 350
   softbox: true
   reflect: 1.3
