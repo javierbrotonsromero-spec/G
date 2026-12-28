@@ -1,0 +1,12 @@
+# #71: gold ball vs the wireless signal symbol, a dot and three arcs. Read by tools/signal_cfg.py (on top of moon_star.yaml).
+name: gold_signal
+number: 71
+seed: 71
+stage: {sides: 4, rot: 45, shape_rot: 0, A: 0.62, T: 0.10, zc: 1.01}
+camera: {drift: 1.5}
+lighting: {background: '#D6E6F5'}
+text: {question: 'Which one gets full signal?'}
+concrete_hq: {tint: '#8E2443', tint_amount: 0.92, brightness: 0.75}
+meta:
+  title: Can Soft Gold Get Full WiFi Signal?
+  description: 'A heavy gold ball drops onto a floating square concrete plate with the WiFi signal symbol cut right through the middle, one dot and three curved bars, and the whole symbol is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the bars, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the curves and press into every bar, and the softest levels turn into a thick golden dough that pushes through all the cuts at the same time and drops out the other side as a perfect golden signal. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment all three bars come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
