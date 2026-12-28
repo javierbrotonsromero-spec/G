@@ -1,0 +1,12 @@
+# #70: gold ball vs a butterfly, four wings and a body. Read by tools/butterfly_cfg.py (on top of moon_star.yaml).
+name: gold_butterfly
+number: 70
+seed: 70
+stage: {sides: 6, rot: 30, shape_rot: 0, A: 0.72, T: 0.11, zc: 1.005}
+camera: {drift: -1.5}
+lighting: {background: '#F7D9D6'}
+text: {question: 'Which one makes the butterfly?'}
+concrete_hq: {tint: '#2A4F9E', tint_amount: 0.9, brightness: 0.55}
+meta:
+  title: Can Soft Gold Turn Into a Butterfly?
+  description: 'A heavy gold ball drops onto a floating hexagonal concrete plate with a butterfly cut right through the middle, four wings and a slim body, and the whole butterfly is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the wings, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the holes and press into every wing, and the softest levels turn into a thick golden dough that pushes through all the cuts at the same time and drops out the other side as a perfect golden butterfly. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment the four wings come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
