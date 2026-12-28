@@ -14,9 +14,9 @@ def wing(tip, deg, L, W, p, s):
     x, y = tip[0] + u * np.cos(a) - v * np.sin(a), tip[1] + u * np.sin(a) + v * np.cos(a)
     return np.stack([s * x, y], 1)
 
-shapes = [wing((0.070, 0.035), 37, 0.385, 0.190, 1.0, s) for s in (-1, 1)]
-shapes += [wing((0.070, -0.050), -48, 0.330, 0.158, 1.0, s) for s in (-1, 1)]
-shapes.append(np.stack([0.034 * np.cos(t), 0.225 * np.sin(t)], 1))
+shapes = [wing((0.070, 0.030), 48, 0.395, 0.185, 1.0, s) for s in (-1, 1)]
+shapes += [wing((0.070, -0.060), -55, 0.345, 0.150, 1.0, s) for s in (-1, 1)]
+shapes.append(np.stack([0.036 * np.cos(t), 0.250 * np.sin(t)], 1))
 r = max(np.hypot(*p.T).max() for p in shapes)
 print("outer radius %.3f" % r)
 assert r <= 0.47, "wider than the ball"
