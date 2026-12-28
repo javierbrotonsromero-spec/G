@@ -6,7 +6,7 @@ sys.path.insert(0, ROOT)
 from shorts import deep_merge
 
 CY = -0.375                                  # centre of the arcs and of the dot
-ARCS = [(0.190, 0.305), (0.365, 0.480), (0.540, 0.655)]
+ARCS = [(0.180, 0.308), (0.356, 0.484), (0.532, 0.660)]
 HALF = np.radians(41)                        # half opening of the arcs
 
 def arc(r0, r1):
