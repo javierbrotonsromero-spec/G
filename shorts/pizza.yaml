@@ -831,7 +831,7 @@ concrete_hq:
   tint: '#2B2D33'
   tint_amount: 0.9
   texture_scale: 0.8
-  brightness: 0.5
+  brightness: 0.2
   normal_strength: 1.8
   bump_strength: 1.0
   ao_strength: 1.0
