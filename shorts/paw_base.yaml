@@ -1,0 +1,12 @@
+# #68: gold ball vs a paw print, one pad and four toes. Read by tools/paw_cfg.py (on top of moon_star.yaml).
+name: gold_paw
+number: 68
+seed: 68
+stage: {sides: 8, rot: 22.5, shape_rot: 0, A: 0.68, T: 0.12, zc: 1.0}
+camera: {drift: -1.5}
+lighting: {background: '#FBE0D0'}
+text: {question: 'Which one makes the paw?'}
+concrete_hq: {tint: '#1F7A7A', tint_amount: 0.88, brightness: 0.6}
+meta:
+  title: Can Soft Gold Leave a Perfect Paw Print?
+  description: 'A heavy gold ball drops onto a floating octagonal concrete plate with a paw print cut right through the middle, one big pad and four little toes, and the whole print is smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the paw, bounces once and stays stuck on top because there is no way it fits. As the softness goes up, the gold starts to sag into the holes and press into every toe, and the softest levels turn into a thick golden dough that pushes through all five cuts at the same time and drops out the other side as a perfect golden paw. Same ball, same drop height and same plate every time, so the only thing that changes is how soft the gold is. Watch the moment the four toes come out together, it is oddly satisfying every single time. Which softness level was the most satisfying for you?'
