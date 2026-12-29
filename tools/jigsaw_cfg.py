@@ -6,8 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from shorts import deep_merge
 
-H, RC, GAP = 0.348, 0.055, 0.040      # half side, corner radius, wall between pieces
+H, RC, GAP = 0.348, 0.075, 0.042      # half side, corner radius, wall between pieces
 KY, KO, KR = 0.185, 0.052, 0.074      # knob: place along the seam, centre offset, radius
+TURN, STRETCH = np.radians(14), np.array([0.82, 1.074])
 N = 1001
 g = np.linspace(-0.5, 0.5, N)
 X, Y = np.meshgrid(g, g)
@@ -40,6 +41,9 @@ for k in range(4):
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(ln, axis=0).T))]
     u = np.linspace(0, d[-1], 130)[:-1]
     shapes.append(np.stack([np.interp(u, d, ln[:, 0]), np.interp(u, d, ln[:, 1])], 1))
+# turned a little and stretched away from the camera, so that it looks square from above at 3/4
+c, s = np.cos(TURN), np.sin(TURN)
+shapes = [(p @ np.array([[c, s], [-s, c]])) * STRETCH for p in shapes]
 r = max(np.hypot(*p.T).max() for p in shapes)
 print("outer radius %.3f" % r, [len(p) for p in shapes])
 assert r <= 0.47, "wider than the ball"

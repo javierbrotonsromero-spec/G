@@ -2,9 +2,9 @@
 name: gold_jigsaw
 number: 72
 seed: 72
-stage: {sides: 12, rot: 15, shape_rot: 0, A: 0.69, T: 0.06, zc: 1.035}
+stage: {sides: 12, rot: 15, shape_rot: 0, A: 0.69, T: 0.05, zc: 1.035}
 camera: {drift: -1.5}
-lighting: {background: '#E4DAF4'}
+lighting: {background: '#EEF3F8'}
 text: {question: 'Which one solves the puzzle?'}
 concrete_hq: {tint: '#43267A', tint_amount: 0.95, brightness: 0.55}
 meta:
