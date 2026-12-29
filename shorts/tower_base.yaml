@@ -21,7 +21,7 @@ physics:
       '90': [6500, 2900, 350, 70]
       '100': [2300, 950, 330, 60]
 camera: {focal_length: 80, location: [0, -6.3, 3.15], target: [0, 0, -0.1], fstop: 5.6, drift: -1.5}
-lighting: {background: '#FFEBD9', backdrop_z: -3.6}
+lighting: {background: '#FFEBD9', backdrop_z: -3.6, backdrop_top: 1.5, backdrop_floor: 1.15}
 text: {question: 'How many floors will it pass?'}
 concrete_hq: {tint: '#1F6F78', tint_amount: 0.92, brightness: 0.55}
 meta:

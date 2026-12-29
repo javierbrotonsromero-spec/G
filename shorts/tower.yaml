@@ -1433,6 +1433,8 @@ lighting:
   softbox: true
   reflect: 1.3
   glow: null
+  backdrop_top: 1.5
+  backdrop_floor: 1.15
 text:
   question: How many floors will it pass?
   pop: true
