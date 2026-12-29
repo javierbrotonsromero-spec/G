@@ -19,7 +19,7 @@ heart = [{"poly": rnd(h)}]
 print("heart radius %.3f" % np.hypot(*h.T).max())
 assert np.hypot(*h.T).max() <= 0.47, "wider than the ball"
 cfg = deep_merge(yaml.safe_load(open(os.path.join(ROOT, "shorts/tower.yaml"))), yaml.safe_load(open(os.path.join(ROOT, "shorts/course_base.yaml"))))
-cfg["stage"]["floors"] = [{"parts": p, "tint": c} for p, c in zip([gate, split, join, heart], ['#F2A93B', '#1FA39A', '#5B4BC4', '#E23A5C'])]
+cfg["stage"]["floors"] = [{"parts": p, "tint": c} for p, c in zip([gate, split, join, heart], ['#E0508F', '#1FA39A', '#5B4BC4', '#E23A5C'])]
 with open(os.path.join(ROOT, "shorts/course.yaml"), "w") as fh:
     fh.write("# #74: written by tools/course_cfg.py from course_base.yaml\n")
     yaml.safe_dump(cfg, fh, sort_keys=False, allow_unicode=True, width=1000)

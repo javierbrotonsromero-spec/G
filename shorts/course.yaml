@@ -340,7 +340,7 @@ stage:
         - -0.0318
       - - 0.4047
         - -0.0159
-    tint: '#F2A93B'
+    tint: '#E0508F'
   - parts:
     - poly:
       - - 0.43
@@ -1378,28 +1378,28 @@ physics:
       - 900
       - 110
       '40':
-      - 110000
-      - 45000
+      - 82000
+      - 37000
       - 900
       - 110
       '50':
-      - 69000
-      - 31500
+      - 49000
+      - 22500
       - 900
       - 110
       '60':
-      - 62000
-      - 29000
+      - 43000
+      - 19500
       - 900
       - 110
       '70':
-      - 47000
-      - 21500
+      - 31000
+      - 14000
       - 700
       - 110
       '80':
-      - 20000
-      - 9000
+      - 15000
+      - 6800
       - 500
       - 80
       '90':
@@ -1416,15 +1416,15 @@ physics:
 camera:
   focal_length: 80
   location:
-  - 0
-  - -6.74
+  - 2.2
+  - -6.37
   - 3.63
   target:
   - 0
   - 0
   - 0.15
   fstop: 5.6
-  drift: -1.5
+  drift: 3.0
 gold:
   color: '#F5BC45'
   edge: '#FFD88A'
@@ -1453,7 +1453,7 @@ text:
   label_y: 0.108
 meta:
   title: Can Soft Gold Survive This Obstacle Course?
-  description: 'A heavy gold ball drops onto a tower of four floating concrete floors, and the hole gets smaller and changes shape on every floor: first a circle, then a square, then a flower and finally a star, all of them smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the first floor and stays stuck because there is no way it fits. As the softness goes up, the gold squeezes through one floor after another and gets caught a little lower each time, and only the softest levels make it through all four holes and drop out of the star at the bottom. Same ball, same drop height and same tower every time, so the only thing that changes is how soft the gold is. Watch how far down each level gets, it is oddly satisfying every single time. Which floor did you think would stop it?'
+  description: 'A heavy gold ball drops into an obstacle course of four floating concrete floors: a ring that squeezes it, a bar that splits it in two, a smaller ring that presses the halves back together and a heart at the very bottom, all of them smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the first ring and stays stuck because there is no way it fits. As the softness goes up, the gold gets through one obstacle after another and gets caught a little lower each time, and only the softest levels are split, joined again and pushed out through the heart. Same ball, same drop height and same course every time, so the only thing that changes is how soft the gold is. Watch the moment the two halves become one again, it is oddly satisfying every single time. Which obstacle did you think would stop it?'
   hashtags: '#shorts #satisfying #gold #physics #oddlysatisfying #3danimation'
   max_hashtags: 6
   pinned_comment: Which level did you think would make it? 👇
