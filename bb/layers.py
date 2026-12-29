@@ -4,7 +4,32 @@ crossing one floor while its tip already lands on the next."""
 import numpy as np
 from numba import njit
 
-from .mpm import Dough, _solid, skin
+from .mpm import Dough, skin
+
+
+@njit(cache=True, fastmath=True, error_model="numpy")
+def _solid_round(x, y, z, D, g0, gh, zc, hz):
+    """as mpm._solid with a bullnose rim: soft gold is squeezed in, not shaved off"""
+    dz = abs(z - zc) - hz
+    N = D.shape[0]
+    u = (x - g0) / gh; t = (y - g0) / gh
+    if u < 1 or t < 1 or u > N - 3 or t > N - 3:
+        return dz, 0.0, 0.0, (1.0 if z > zc else -1.0)
+    i = int(u); j = int(t); u -= i; t -= j
+    a, b, c, d = D[i, j], D[i + 1, j], D[i, j + 1], D[i + 1, j + 1]
+    e = -((1 - u) * (1 - t) * a + u * (1 - t) * b + (1 - u) * t * c + u * t * d)
+    gx = -((1 - t) * (b - a) + t * (d - c)); gy = -((1 - u) * (c - a) + u * (d - b))
+    l = np.sqrt(gx * gx + gy * gy) + 1e-12
+    gx /= l; gy /= l
+    s = 1.0 if z > zc else -1.0
+    r = 0.95 * hz
+    A = e + r; Z = dz + r
+    if A > 0 and Z > 0:
+        l = np.sqrt(A * A + Z * Z)
+        return l - r, gx * A / l, gy * A / l, s * Z / l
+    if A > Z:
+        return A - r, gx, gy, 0.0
+    return Z - r, 0.0, 0.0, s
 
 
 @njit(cache=True, fastmath=True, error_model="numpy")
@@ -77,7 +102,7 @@ def _run_layers(x, v, C, b, J, pm, pv, K, mu, sy, visc, dx, dt, nsub, g, DS, g0,
                         c = coh * dt * min(1.0, r / 0.35) / r
                         a0 -= c * X; a1 -= c * Y
                     if abs(z - zc) < hz + 0.02:
-                        d, nx, ny, nz = _solid((i + lo[0]) * dx, (j + lo[1]) * dx, z, DS[q], g0, gh, zc, hz)
+                        d, nx, ny, nz = _solid_round((i + lo[0]) * dx, (j + lo[1]) * dx, z, DS[q], g0, gh, zc, hz)
                         if d < 0:
                             vn = a0 * nx + a1 * ny + a2 * nz
                             if vn < 0:
@@ -123,7 +148,7 @@ def _run_layers(x, v, C, b, J, pm, pv, K, mu, sy, visc, dx, dt, nsub, g, DS, g0,
                     q = f_
             zc = zs[q]
             if abs(x[p, 2] - zc) < hz:
-                d, nx, ny, nz = _solid(x[p, 0], x[p, 1], x[p, 2], DS[q], g0, gh, zc, hz)
+                d, nx, ny, nz = _solid_round(x[p, 0], x[p, 1], x[p, 2], DS[q], g0, gh, zc, hz)
                 if d < 0:
                     x[p, 0] -= d * nx; x[p, 1] -= d * ny; x[p, 2] -= d * nz
             det = (F[0, 0] * (F[1, 1] * F[2, 2] - F[1, 2] * F[2, 1]) - F[0, 1] * (F[1, 0] * F[2, 2] - F[1, 2] * F[2, 0])

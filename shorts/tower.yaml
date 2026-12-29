@@ -6,7 +6,7 @@ seed: 73
 stage:
   type: layerplate
   zc: 1.0
-  T: 0.08
+  T: 0.1
   A: 0.64
   sides: 60
   rot: 0
@@ -1422,13 +1422,13 @@ gold:
   roughness_var: 0.05
   wear: 1.0
 lighting:
-  backdrop_z: -4.2
+  backdrop_z: -6.0
   light_target:
   - 0.0
   - 0.0
   - 1.1
   hdri: hdri/studio_small_09_4k.hdr
-  background: '#F3F6FB'
+  background: '#FFE3CC'
   under: 350
   softbox: true
   reflect: 1.3

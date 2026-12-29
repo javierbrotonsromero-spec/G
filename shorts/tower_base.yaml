@@ -2,7 +2,7 @@
 name: gold_tower
 number: 73
 seed: 73
-stage: {type: layerplate, zc: 1.0, gap: 1.05, T: 0.08, sides: 60, rot: 0, A: 0.64, hole: 0.3, sink: 0.3, hole_rim: false, radial: false, chips: 0, corner: 0.0}
+stage: {type: layerplate, zc: 1.0, gap: 1.05, T: 0.1, sides: 60, rot: 0, A: 0.64, hole: 0.3, sink: 0.3, hole_rim: false, radial: false, chips: 0, corner: 0.0}
 timing: {drop_height: 0.45, drop_speed: 2.4, lead: 0.1, step: 1.6, steps: [1.0, 1.0, 1.1, 1.1, 1.25, 1.25, 1.35, 1.3, 1.25, 1.4]}
 physics:
   dough:
@@ -20,6 +20,6 @@ physics:
       '90': [2300, 950, 330, 60]
       '100': [1400, 620, 130, 60]
 camera: {focal_length: 80, location: [0, -6.3, 3.15], target: [0, 0, -0.1], fstop: 5.6, drift: -1.5}
-lighting: {background: '#F3F6FB', backdrop_z: -4.2}
+lighting: {background: '#FFE3CC', backdrop_z: -6.0}
 text: {question: 'How many floors will it pass?'}
 concrete_hq: {tint: '#1F6F78', tint_amount: 0.92, brightness: 0.55}
