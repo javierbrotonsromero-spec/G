@@ -693,7 +693,34 @@ class WirePlateStage(ShapePlateStage):
             _capsule(g, f"Wire{i}", np.array([*a, z]), np.array([*b, z]), self.wr, steel)
 
 
-STAGES = {"wireplate": WirePlateStage, "plate": PlateStage, "moonplate": MoonPlateStage,
+class LayerPlateStage:
+    """Several slabs hanging one above the other, each with its own hole. `floors`: list of
+    ShapePlateStage settings (parts, A, sides, rot...), the first one on top; `gap` between
+    slab centres. The gold is solved by bb/layers.py."""
+    solver = None
+
+    def __init__(self, floors, gap=1.0, zc=1.0, **kw):
+        self.plates = [ShapePlateStage(**{**kw, **{k: v for k, v in f.items() if k != "tint"}, "zc": zc - gap * i}) for i, f in enumerate(floors)]
+        self.zc, self.T, self.top = zc, self.plates[0].T, self.plates[0].top
+        self.bottom = self.plates[-1].zc - self.T / 2
+
+    def d2(self, Q):
+        """all the holes at once (only for the simulation key)"""
+        return np.concatenate([p.d2(Q) for p in self.plates] + [np.array([p.zc for p in self.plates])])
+
+    def world(self):
+        return self.plates[0].world()
+
+    def build(self, g, mats):
+        import bpy
+        self.floor_objs = []
+        for i, p in enumerate(self.plates):
+            before = set(bpy.data.objects)
+            p.build(g, {**mats, "concrete": mats.get(f"concrete{i}", mats["concrete"])})
+            self.floor_objs.append([(o, o.location.z) for o in bpy.data.objects if o not in before])
+
+
+STAGES = {"layerplate": LayerPlateStage, "wireplate": WirePlateStage, "plate": PlateStage, "moonplate": MoonPlateStage,
     "keyholeplate": KeyholePlateStage, "shapeplate": ShapePlateStage, "bladeplate": BladePlateStage, "hole": HoleStage, "ridge": RidgeStage, "gap": GapStage, "funnel": FunnelStage}
 
 

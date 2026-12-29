@@ -117,6 +117,9 @@ def sim_key(cfg, pct):
         if getattr(st, "solver", None):
             keys["solver"] = st.solver
         keys["timing"].pop("dip", None)
+    if cfg["stage"]["type"] == "layerplate":
+        with open(os.path.join(ROOT, "bb/layers.py"), "rb") as fh:
+            keys["layers"] = hashlib.sha1(fh.read()).hexdigest()
     for f in ("bb/mpm.py",) if dough_cfg(cfg) else ("bb/plastic.py", "bb/stages.py"):
         with open(os.path.join(ROOT, f), "rb") as fh:
             keys[f] = hashlib.sha1(fh.read()).hexdigest()
@@ -166,10 +169,17 @@ def simulate_dough(cfg, li, pct, path, log=print):
     stage, obj = make(cfg)
     t0 = time.time()
     mu, sy, visc, coh = dough_params(cfg, pct)
+    layers = hasattr(stage, "plates")      # several slabs, one above the other
+    if layers:
+        from bb.layers import LayerDough as Dough
     b = Dough(obj.R, p.get("dx", 0.026), mu, sy, visc=visc, coh=coh if coh > 0.01 else 0.0,
               plug=p.get("plug", 200.0) if coh > 0.01 else 0.0)
     b.place(stage.top + obj.R + tm["drop_height"], -tm["drop_speed"])
-    b.set_slab(getattr(stage, "solve_d2", stage.d2), stage.zc, stage.T)
+    if layers:
+        b.set_floors([q.d2 for q in stage.plates], [q.zc for q in stage.plates], stage.T)
+    else:
+        b.set_slab(getattr(stage, "solve_d2", stage.d2), stage.zc, stage.T)
+    gone = stage.bottom - 1.6 if layers else -1.6
     Vb, Tb = icosphere(6)
     Vb = (Vb * obj.R).astype(np.float32)
     n = int(round((tm["lead"] + tm["step"]) * fps))
@@ -188,13 +198,17 @@ def simulate_dough(cfg, li, pct, path, log=print):
         Vs.append(V)
         Ts.append(T.astype(np.int32))
         zmax.append(float(np.percentile(b.x[:, 2], 99.9)))
-        if zmax[-1] < -1.6:
+        if zmax[-1] < gone:
             break
         imp.append(b.frame(fps, p.get("friction", 0.0)))
     if clean:
         Vs, Ts, As, zmax = extrude_frames(b, stage, obj, p, fps, n, snaps, above, Vs, Ts, As, zmax)
         imp = (imp + [0.0] * n)[:len(Vs) - 1]
-    out = dict(pack_meshes(Vs, Ts, As), impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
+    blows = {}
+    if layers:                              # one row per floor; the edit uses the first blow on each
+        F = np.array(imp + [np.zeros(len(stage.plates))])
+        blows, imp = dict(floors=F), list(F.sum(1)[:-1])
+    out = dict(pack_meshes(Vs, Ts, As), **blows, impacts=np.array(imp + [0.0]), zmax=np.array(zmax),
                nodes=np.array(len(b.x)), size=np.array(obj.size))
     np.savez(path, **out)
     log(f"  {pct:3d}% Soft: mu={mu:.0f} sy={sy:.0f} visc={visc:.0f} coh={coh:.1f}, {len(b.x)} particles, "
@@ -393,6 +407,9 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
         else G.concrete(cfg["concrete"])
     mats = {"gold": G.gold(cfg["gold"]), "concrete": conc,
             "trim": G.trim(cfg["gold"])}
+    for i, c in enumerate(cfg["stage"].get("floors", ())):       # each floor in its own colour
+        if c.get("tint"):
+            mats[f"concrete{i}"] = G.concrete_hq(dict(cfg["concrete_hq"], tint=c["tint"]))
     before_stage = set(bpy.data.objects)
     if cfg.get("level_overrides"):
         # one stage per level; only the current level's stage is rendered
@@ -442,6 +459,10 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             d = slab_dip(cfg, sims[li], cfg["levels"][li], k)
             for o, z in slab_objs:
                 o.location.z = z + d
+            for i, fl in enumerate(getattr(stage, "floor_objs", ())):
+                d = slab_dip(cfg, sims[li], cfg["levels"][li], k, i)
+                for o, z in fl:
+                    o.location.z = z + d
         if drift:
             a = math.radians(drift) * math.sin(2 * math.pi * f / len(tl))
             r = cam0 - tgt0
@@ -500,7 +521,12 @@ def render(cfg, sims, work, frames_sel=None, still=None, log=print):
             me.clear_geometry()
             me.vertices.add(len(X))
             X = X - centroid(li, k)
-            X[:, 2] += slab_dip(cfg, sims[li], cfg["levels"][li], k)
+            if "floors" not in sims[li]:
+                X[:, 2] += slab_dip(cfg, sims[li], cfg["levels"][li], k)
+            else:                        # gold resting on a floor dips with it, fading out below
+                for i, q in enumerate(stage.plates):
+                    w = np.clip(1 - np.abs(X[:, 2] - q.zc - 0.3) / 0.6, 0, 1)
+                    X[:, 2] += w * slab_dip(cfg, sims[li], cfg["levels"][li], k, i)
             me.vertices.foreach_set("co", X.astype(np.float32).ravel())
             if has_vel:
                 A = sims[li]["attr"][k].astype(np.float32)
@@ -589,12 +615,21 @@ class SurfaceCleanup:
         return X
 
 
-def slab_dip(cfg, sim, pct, k):
+def first_blow(imp):
+    """frame of the first contact, or None"""
+    h = np.nonzero(imp > 0.3)[0]
+    return int(h[0]) if len(h) else None
+
+
+def slab_dip(cfg, sim, pct, k, floor=None):
     """floating slab: sinks on the blow and springs back (metres; harder gold hits harder)"""
     amp = float(cfg["timing"].get("dip", 0.0))
     if not amp:
         return 0.0
-    t = (k - float(np.argmax(sim["impacts"] > 0.3))) / cfg["render"]["fps"]
+    h = float(np.argmax(sim["impacts"] > 0.3)) if floor is None else first_blow(sim["floors"][:, floor])
+    if h is None:
+        return 0.0
+    t = (k - h) / cfg["render"]["fps"]
     if t <= 0:
         return 0.0
     return -amp * (1.15 - 0.6 * pct / 100) * math.exp(-t / 0.17) * math.sin(2 * math.pi * 2.9 * t)
@@ -791,6 +826,8 @@ def synth_audio(cfg, sims, tl, path, sr=44100):
         if "zmax" in sims[li]:      # dough: one splat, at the first contact
             first = int(np.argmax(sims[li]["impacts"] > 0.3))
             amp = 3.8 if k == first else 0.0
+            if "floors" in sims[li]:     # one splat per floor reached
+                amp = 3.8 if k in [first_blow(r) for r in sims[li]["floors"].T] else 0.0
         if amp < 0.8:
             continue
         s = pct_eff(cfg, li) / 100
