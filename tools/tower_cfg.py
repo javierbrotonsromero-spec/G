@@ -12,9 +12,9 @@ def polar(r, turn=0.0):
 
 square = (abs(np.cos(t)) ** 7 + abs(np.sin(t)) ** 7) ** (-1 / 7)
 SHAPES = [
-    polar(0.445 * np.ones_like(t)),                          # circle
-    polar(0.34 * square, np.pi / 4),                       # square, a corner towards the camera
-    polar(0.335 * (1 + 0.15 * np.cos(5 * t)), np.pi / 2),   # flower
+    polar(0.405 * np.ones_like(t)),                          # circle
+    polar(0.315 * square, np.pi / 4),                       # square, a corner towards the camera
+    polar(0.315 * (1 + 0.15 * np.cos(5 * t)), np.pi / 2),   # flower
     polar(0.27 * (1 + 0.36 * np.cos(5 * t) + 0.07 * np.cos(10 * t)), np.pi / 2),   # star
 ]
 TINTS = ['#1E9E6A', '#2374C6', '#7A3FC0', '#D2334A']       # easy to hard
