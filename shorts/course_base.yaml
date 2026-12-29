@@ -1,4 +1,4 @@
-# #74: gold ball vs an obstacle course: bars cut it, a ring joins it again, a cross splits it, a heart shapes it. Read by tools/course_cfg.py (on top of tower.yaml).
+# #74: gold ball vs an obstacle course: a ring squeezes it, a bar splits it, a small ring joins it again, a heart shapes it. Read by tools/course_cfg.py (on top of tower.yaml).
 name: gold_course
 number: 74
 seed: 74
