@@ -616,8 +616,8 @@ class SurfaceCleanup:
 
 
 def first_blow(imp):
-    """frame of the first contact, or None"""
-    h = np.nonzero(imp > 0.3)[0]
+    """frame of the first contact with one floor, or None"""
+    h = np.nonzero(imp > 0.05)[0]
     return int(h[0]) if len(h) else None
 
 
