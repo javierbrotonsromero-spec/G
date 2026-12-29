@@ -1,0 +1,9 @@
+# #74: gold ball vs an obstacle course: bars cut it, a ring joins it again, a cross splits it, a heart shapes it. Read by tools/course_cfg.py (on top of tower.yaml).
+name: gold_course
+number: 74
+seed: 74
+stage: {sides: 4, rot: 45, A: 0.6}
+lighting: {background: '#CFE6F5'}
+text: {question: 'How far will the gold get?'}
+meta:
+  title: Can Soft Gold Survive This Obstacle Course?
