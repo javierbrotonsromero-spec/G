@@ -17,7 +17,7 @@ SHAPES = [
     polar(0.315 * (1 + 0.15 * np.cos(5 * t)), np.pi / 2),   # flower
     polar(0.27 * (1 + 0.36 * np.cos(5 * t) + 0.07 * np.cos(10 * t)), np.pi / 2),   # star
 ]
-TINTS = ['#1E9E6A', '#2374C6', '#7A3FC0', '#D2334A']       # easy to hard
+TINTS = ['#1E9E6A', '#2482E0', '#7A3FC0', '#EE3B4E']       # easy to hard
 for p in SHAPES:
     r = np.hypot(*np.array(p).T).max()
     print("outer radius %.3f" % r)

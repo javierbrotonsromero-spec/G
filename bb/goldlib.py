@@ -622,7 +622,9 @@ class Studio:
             t.l(em, b.inputs["Emission Color"])
             b.inputs["Emission Strength"].default_value = st.get("strength", 6.0)
         t.l(b.outputs["BSDF"], out.inputs["Surface"])
-        mesh_object("Backdrop", verts, faces, mat)
+        bd = mesh_object("Backdrop", verts, faces, mat)
+        if not li.get("mirror_backdrop", True):      # the gold mirrors the studio, not the pale floor
+            bd.visible_glossy = False
 
     def _camera(self):
         c = self.cfg["camera"]

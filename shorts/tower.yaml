@@ -663,7 +663,7 @@ stage:
         - 0.2052
       - - 0.2315
         - 0.214
-    tint: '#2374C6'
+    tint: '#2482E0'
   - parts:
     - poly:
       - - 0.0
@@ -1309,7 +1309,7 @@ stage:
         - 0.372
       - - 0.015
         - 0.3825
-    tint: '#D2334A'
+    tint: '#EE3B4E'
 softness_scale: 0.8
 object:
   type: ball
@@ -1407,12 +1407,12 @@ camera:
   focal_length: 80
   location:
   - 0
-  - -6.3
-  - 3.15
+  - -6.74
+  - 3.63
   target:
   - 0
   - 0
-  - -0.1
+  - 0.15
   fstop: 5.6
   drift: -1.5
 gold:
@@ -1435,9 +1435,12 @@ lighting:
   glow: null
   backdrop_top: 1.5
   backdrop_floor: 1.15
+  mirror_backdrop: false
 text:
   question: How many floors will it pass?
   pop: true
+  question_y: 0.052
+  label_y: 0.108
 meta:
   title: How Many Floors Will Soft Gold Pass?
   description: 'A heavy gold ball drops onto a tower of four floating concrete floors, and the hole gets smaller and changes shape on every floor: first a circle, then a square, then a flower and finally a star, all of them smaller than the ball, tested at 10 different levels of softness. At 10% the gold is basically solid metal: it lands on the first floor and stays stuck because there is no way it fits. As the softness goes up, the gold squeezes through one floor after another and gets caught a little lower each time, and only the softest levels make it through all four holes and drop out of the star at the bottom. Same ball, same drop height and same tower every time, so the only thing that changes is how soft the gold is. Watch how far down each level gets, it is oddly satisfying every single time. Which floor did you think would stop it?'
@@ -1457,7 +1460,7 @@ concrete_hq:
   tint: '#1F6F78'
   tint_amount: 0.92
   texture_scale: 0.8
-  brightness: 0.55
+  brightness: 0.8
   normal_strength: 1.8
   bump_strength: 1.0
   ao_strength: 1.0
