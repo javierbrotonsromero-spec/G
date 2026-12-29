@@ -6,9 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from shorts import deep_merge
 
-H, RC, GAP = 0.348, 0.075, 0.042      # half side, corner radius, wall between pieces
-KY, KO, KR = 0.185, 0.052, 0.074      # knob: place along the seam, centre offset, radius
-TURN, STRETCH = np.radians(14), np.array([0.82, 1.074])
+H, POW, GAP = 0.372, 4.5, 0.042       # half side, squareness, wall between pieces
+KY, KO, KR = 0.195, 0.055, 0.078      # knob: place along the seam, centre offset, radius
+TURN, STRETCH = np.radians(-12), np.array([0.82, 1.074])
 N = 1001
 g = np.linspace(-0.5, 0.5, N)
 X, Y = np.meshgrid(g, g)
@@ -20,8 +20,9 @@ def knob(k):
         c = np.array([-c[1], c[0]])
     return np.hypot(X - c[0], Y - c[1]) < KR
 
-q = np.maximum(np.hypot(np.maximum(abs(X) - H + RC, 0), np.maximum(abs(Y) - H + RC, 0)) - RC, -1)
-square = q < 0
+# square with gently swollen sides: flat gold faces burn out white
+square = (abs(X) ** POW + abs(Y) ** POW) < H ** POW
+q = np.where(square, -edt(square), edt(~square)) / (N - 1)
 quads = [(X < 0) & (Y > 0), (X < 0) & (Y < 0), (X > 0) & (Y < 0), (X > 0) & (Y > 0)]   # quarter turns from the upper left
 shapes = []
 for k in range(4):

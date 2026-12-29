@@ -14,3 +14,14 @@ physics:
   dough:
     table:
       '40': [205000.0, 41000.0, 400, 0]    # the plate is thin: softer gold tunnels through it
+level_overrides:                           # hard gold must not sink into the four big openings
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: solid}, physics: {dough: {blur: 2.0}}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
+  - {stage: {solver: slots}}
